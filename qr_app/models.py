@@ -227,17 +227,26 @@ def _scores_snapshot(scores: Mapping[int, PenaltyBreakdown]) -> Mapping[int, Pen
     return MappingProxyType(dict(sorted(scores.items())))
 
 
+def _candidate_snapshot(candidates):
+    if candidates and set(candidates) != set(range(8)):
+        raise ValueError("Candidates must contain all eight masks")
+    return MappingProxyType({key: _matrix_snapshot(value)
+                             for key, value in sorted(candidates.items())})
+
+
 @dataclass(frozen=True)
 class MaskSelection:
     mask_id: int
     final_matrix: np.ndarray
     penalty_scores: Mapping[int, PenaltyBreakdown] = field(default_factory=dict)
+    mask_candidates: Mapping[int, np.ndarray] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if type(self.mask_id) is not int or self.mask_id not in range(8):
             raise ValueError("Invalid actual mask ID")
         object.__setattr__(self, "final_matrix", _matrix_snapshot(self.final_matrix))
         object.__setattr__(self, "penalty_scores", _scores_snapshot(self.penalty_scores))
+        object.__setattr__(self, "mask_candidates", _candidate_snapshot(self.mask_candidates))
 
 
 @dataclass(frozen=True)
@@ -288,6 +297,7 @@ class QRResult:
     error_details: Mapping[str, Any] = field(default_factory=dict)
     logging_status: LogStatus = field(default_factory=LogStatus)
     selection_policy_version: str = SELECTION_POLICY_VERSION
+    mask_candidates: Mapping[int, np.ndarray] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if type(self.generation_success) is not bool:
@@ -314,4 +324,5 @@ class QRResult:
         object.__setattr__(self, "trace_steps", steps)
         object.__setattr__(self, "warnings", tuple(self.warnings))
         object.__setattr__(self, "penalty_scores", _scores_snapshot(self.penalty_scores))
+        object.__setattr__(self, "mask_candidates", _candidate_snapshot(self.mask_candidates))
         object.__setattr__(self, "error_details", freeze_payload(self.error_details))

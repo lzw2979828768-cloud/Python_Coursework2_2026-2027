@@ -18,13 +18,19 @@ SECTIONS = (
 _CONTENT = r"""
 <h2 id="start"><a name="start"></a>Quick start</h2>
 <p>This application creates a basic black-and-white QR code locally. The current
-settings are <b>Version 1, error correction Level L, Mask 0 and Byte mode</b>.</p>
+settings are <b>Version 1, error correction Level L and Byte mode</b>.
+Baseline uses Mask 0. With mask selection enabled, Auto evaluates all eight masks
+and chooses the lowest total penalty; ties use the lowest mask number.
+The desktop uses Auto. Manual Mask 0 through Mask 7 selection is available through the CLI --mask option.</p>
 <ol>
 <li>Open <b>Generate QR</b> and enter a short message or URL.</li>
 <li>Check the byte count, then click <b>Generate</b>.</li>
 <li>Check the submitted text and result before clicking <b>Save PNG</b>.</li>
 </ol>
-<p>Typing, clearing input, saving, and switching pages do not submit a new generation request.</p>
+<p>Open <b>Mask Analysis</b> to view the same submission's eight candidates, with N1 (same-colour runs), N2 (same-colour 2 × 2 blocks),
+N3 (finder-like run ratios, including light borders), N4 (dark/light balance), and their total. Lower is better.
+The recommended candidate has a green border and RECOMMENDED label; USED marks the actual selection. The summary explains the lowest score and tie-breaking rule. This page has no separate input or generation action.</p>
+<p>Typing, changing the mask, clearing input, saving, and switching pages do not submit a new generation request.</p>
 
 <h2 id="model"><a name="model"></a>How information is represented</h2>
 <p><b>Text → bytes → bits → error correction → matrix → image</b></p>
@@ -37,7 +43,7 @@ and the text bytes are followed by terminator and padding bits/codewords.</td></
 <tr><td>Data and correction</td><td>V1/L contains 19 data codewords and 7 Reed–Solomon
 error correction codewords: 26 bytes, or 208 bits, in total.</td></tr>
 <tr><td>Matrix and format</td><td>The bits are placed in a 21 × 21 matrix around
-the reserved patterns. Mask 0 is applied to the data area; BCH-protected format
+the reserved patterns. The selected mask (Mask 0 in baseline) is applied to the data area; BCH-protected format
 information records the error correction level and mask. V1 has no alignment pattern.</td></tr>
 <tr><td>Image</td><td>0 is white and 1 is black. The image keeps square modules
 and a white quiet zone of at least four modules on every side.</td></tr>

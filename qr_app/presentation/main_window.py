@@ -5,6 +5,7 @@ from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import QFrame, QHBoxLayout, QMainWindow, QScrollArea, QShortcut, QTabWidget, QVBoxLayout, QWidget
 
 from .generation_panel import GenerationPanel
+from .mask_analysis_panel import MaskAnalysisPanel
 from .information import InformationPanel
 from .navigation import Sidebar
 from .theme import application_stylesheet
@@ -34,11 +35,24 @@ class MainWindow(QMainWindow):
         self.generation_scroll = QScrollArea()
         self.generation_scroll.setWidgetResizable(True)
         self.generation_scroll.setFrameShape(QFrame.NoFrame)
-        self.generation_panel = GenerationPanel(service=service)
+        self.generation_panel = GenerationPanel(service=service, show_mask_analysis=False)
         self.generation_scroll.setWidget(self.generation_panel)
+        if self.generation_panel.has_mask_selection:
+            self.sidebar.badge.setText("V1  ·  L  ·  Eight masks")
         self.information_panel = InformationPanel()
         self.tabs.addTab(self.generation_scroll, "Generate QR")
         self.tabs.addTab(self.information_panel, "Information")
+        self.mask_panel = None
+        if self.generation_panel.has_mask_selection:
+            self.mask_scroll = QScrollArea()
+            self.mask_scroll.setWidgetResizable(True)
+            self.mask_scroll.setFrameShape(QFrame.NoFrame)
+            self.mask_panel = MaskAnalysisPanel()
+            self.mask_scroll.setWidget(self.mask_panel)
+            self.tabs.addTab(self.mask_scroll, "Mask Analysis")
+            self.generation_panel.analysis_changed.connect(self._refresh_analysis)
+        else:
+            self.sidebar.buttons[2].hide()
         self.tabs.setTabToolTip(1, "Input rules, information model, privacy and safe use (F1)")
         self.tabs.tabBar().hide()
         content.addWidget(self.tabs)
@@ -53,6 +67,11 @@ class MainWindow(QMainWindow):
         self._information_shortcut.activated.connect(self.show_information)
         self.setCentralWidget(shell)
         self._update_sidebar_mode()
+
+    def _refresh_analysis(self):
+        panel = self.generation_panel
+        self.mask_panel.update_result(panel.submitted_request, panel.last_result,
+                                      stale=not panel._draft_matches())
 
     def toggle_navigation(self):
         self._sidebar_user_compact = not self._sidebar_user_compact

@@ -122,7 +122,7 @@ class QRService:
                     ErrorCode.MODE_PARAMETER_CONFLICT, "基础模式必须使用 V1/L/Mask0。",
                 )
         else:
-            if self._version_selector is None:
+            if self._version_selector is None and (request.version, request.ecc_level) != (1, "L"):
                 raise QRGenerationError(ErrorCode.FEATURE_UNAVAILABLE, "版本与纠错等级扩展尚未接入。")
             if self._mask_selector is None and request.mask_id != 0:
                 raise QRGenerationError(ErrorCode.FEATURE_UNAVAILABLE, "完整掩码选择扩展尚未接入。")
@@ -152,7 +152,7 @@ class QRService:
             )
             if request.text.isspace():
                 warnings = ("输入仅含空白，扫码软件显示可能不明显。",)
-            if request.mode == Mode.BASELINE:
+            if request.mode == Mode.BASELINE or self._version_selector is None:
                 candidate = _baseline_plan()
             else:
                 candidate = self._version_selector(
@@ -202,6 +202,7 @@ class QRService:
                 request_id=request.request_id, generation_success=True,
                 byte_length=byte_length, plan=plan, matrix=selected.final_matrix,
                 mask_id=selected.mask_id, penalty_scores=selected.penalty_scores,
+                mask_candidates=selected.mask_candidates,
                 trace_steps=trace.steps(), warnings=warnings,
             )
         except QRGenerationError as error:

@@ -51,9 +51,9 @@ class Sidebar(QFrame):
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.buttons = []
-        for index, (text, icon_name) in enumerate((("Generate QR", "qr"), ("Information", "info"))):
+        for index, (text, icon_name) in enumerate((("Generate QR", "qr"), ("Information", "info"), ("Mask Analysis", "mask"))):
             button = QToolButton()
-            button.setObjectName("navGenerate" if index == 0 else "navInformation")
+            button.setObjectName(("navGenerate", "navInformation", "navMask")[index])
             button.setProperty("nav", True)
             button.setText(text)
             button.setAccessibleName(text)
