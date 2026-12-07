@@ -1,11 +1,8 @@
-# 扩展预留目录
+# 个人扩展模块
 
-四项个人模块仍待各成员实现，真实人员未认领：
+- `version_selector.py`：E01版本/ECC选择及容量查询已实现，用户负责；正式GUI/CLI尚未装配。用法见[选择器说明](../../docs/version_selector.md)。
+- `mask_selector.py`：E02八掩码及评分已接入，同伴交付。
+- E03分步教学模块待交付；现有真实TraceStep可供消费。
+- E06图片读取已在`qr_app/reading.py`实现并接入，同伴交付。
 
-- version_policy.py：版本/ECC选择，函数签名见规划10。
-- mask_selector.py：八掩码及完整评分。
-- step_visualizer.py：消费真实 TraceStep 的导航与步骤展示。
-- usage_logger.py：使用记录、防重和分析。
-
-本目录当前只有包边界，不通过空实现启用 service.capabilities。
-接入方式见 ../../docs/shared_skeleton.md。
+当前不选择E04/E05。模块存在不等于入口已启用：只有显式注入QRService才报告对应capabilities。真实姓名/学号由成员补齐，AI协助与实际贡献如实记录。
