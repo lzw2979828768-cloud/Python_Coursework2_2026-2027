@@ -24,6 +24,14 @@ _WARNINGS = {
 
 
 def generation_error_text(result):
+    # E01 feedback: AI-assisted, December 2026. Report the submitted constraints.
+    if result.error_code == ErrorCode.CAPACITY_EXCEEDED:
+        length = result.error_details.get("byte_length")
+        capacity = result.error_details.get("capacity_bytes")
+        if type(length) is int and type(capacity) is int:
+            return (f"CAPACITY_EXCEEDED: Input is {length} bytes; the selected settings allow "
+                    f"at most {capacity} bytes. Shorten the text or change version/ECC. "
+                    "Manual choices have not been changed.")
     message = _GENERATION_ERRORS.get(result.error_code)
     if message is None:
         return "Could not complete this request. Please try again."

@@ -44,10 +44,10 @@ assert result.generation_success
 assert result.plan.version == 2
 ```
 
-现有服务无需修改即可注入选择器。测试覆盖八组合真实生成、八掩码结果、plan.selected轨迹及基础矩阵兼容。此处展示的是Python调用；正式GUI/CLI尚未加入版本/ECC控件或参数，启动程序仍沿用既有行为。
+现有服务无需修改即可注入选择器。测试覆盖八组合真实生成、八掩码结果、plan.selected轨迹及基础矩阵兼容。此处展示的是Python调用；正式GUI/CLI现已加入版本/ECC控件和参数，详见[入口接入记录](version_entrypoints.md)。
 
 ## 验证与下一步
 
 新增10项测试覆盖容量边界、全自动与部分自动、枚举、非法参数、不可变查询结果、资源重排/损坏及真实服务集成。本次Qt offscreen环境下运行`python -X utf8 -m unittest discover -s tests -q`：251项全部通过，耗时34.835秒。
 
-下一步是GUI/CLI装配、容量与警告展示、旧结果失效规则及最终图片回读/手机验收。本机测试不代替学校GitLab CI或个人演示证据。
+GUI/CLI装配、容量与警告展示、旧结果保护及PNG回读已完成，下一步是手机/机房与正式课程验收。本机测试不代替学校GitLab CI或个人演示证据。

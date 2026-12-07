@@ -6,7 +6,7 @@
 
 Generate QR、Read QR、Information、Mask Analysis已接入。Generate QR默认自动掩码，正式窗口隐藏现有mask_combo，CLI可手选掩码；E02 GUI手选仍列收尾项。Read QR支持导入/拖放、文本、角点、复制及错误处理。
 
-## E01待接入
+## E01已接入
 
 - 生成页新增版本Auto/1/2和纠错等级Auto/L/M/Q/H，扩展模式默认Auto/Auto；基础模式固定1/L/0。仅在服务具备version_ecc能力时启用扩展控件。
 - 容量说明随选项更新：手动组合给确切容量；含Auto时显示允许候选及容量范围，提交后报告实际计划。字节数从严格ISO-8859-1编码取得。

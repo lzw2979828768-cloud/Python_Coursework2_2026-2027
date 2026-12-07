@@ -1,8 +1,19 @@
 # QR Generator（CLI 与桌面应用）
 
+## 2026-12-07 版本与纠错等级入口
+
+GUI现可选择Mode、Version和ECC，默认全自动；结果报告实际版本、等级、容量及输入字节数。更改设置会标记旧结果并禁止保存，失败清理旧图。详见[入口用法与验证](docs/version_entrypoints.md)。
+
+```powershell
+.\.venv\Scripts\python.exe main_cli.py --text "abcdefghijklmnopqr" --version auto --ecc auto
+.\.venv\Scripts\python.exe main_gui.py
+```
+
+CLI省略版本/ECC和mask参数仍为基础模式；只传mask仍使用V1/L；指定版本或ECC时，未指定的另一项和mask默认为auto。
+
 ## 2026-12-07 交付集成与当前规划
 
-已接入python_develop2.rar中的扩展2（八掩码）和扩展6（二维码图片读取），本机239项测试通过。Stage 1、2已完成；当前选题为1、2、3、6，扩展1由用户负责，规格、选择器和服务集成测试已完成，GUI/CLI入口待接入。详见[当前规划](项目规划/00_阅读导航.md)和[任务1逐步开发规划](项目规划/11_任务1_版本与纠错等级开发规划.md)。任务4已退出当前规划。旧版规划保存在项目规划/历史。
+已接入python_develop2.rar中的扩展2（八掩码）和扩展6（二维码图片读取），本机239项测试通过。Stage 1、2已完成；当前选题为1、2、3、6，扩展1由用户负责，规格、选择器和服务集成测试已完成，GUI/CLI入口已接入。详见[当前规划](项目规划/00_阅读导航.md)和[任务1逐步开发规划](项目规划/11_任务1_版本与纠错等级开发规划.md)。任务4已退出当前规划。旧版规划保存在项目规划/历史。
 
 GUI生成默认自动选掩码；Read QR读取图片；Mask Analysis展示同一次生成的八个候选。CLI省略--mask保持Mask0，使用`--mask auto`或`--mask 0`至`--mask 7`开启选择。GUI正式窗口当前不显示手动掩码控件。
 
@@ -27,7 +38,7 @@ PyQt5文本输入与生成页面已实现。在项目根目录使用已准备的
 ```
 
 在窗口中输入文字 → 点击`Generate` → 查看二维码 → 点击`Save PNG`。
-字节数实时显示，基础限制仍为ISO-8859-1、17字节、V1/L；当前GUI自动选掩码，CLI基础模式保留Mask0。编辑草稿不会自动生成；旧结果明确标记，生成失败清除旧图并禁用保存。
+字节数与允许容量实时显示；GUI默认Auto版本/ECC和自动掩码，可手选V1/V2与L/M/Q/H；基础模式保持V1/L/Mask0、17字节。字符集仍为ISO-8859-1。编辑草稿不会自动生成；旧结果明确标记，生成失败清除旧图并禁用保存。
 桌面应用采用柔和极简主题：灰白工作区、圆角输入/预览卡片、深灰主按钮，以及可折叠的左侧导航。
 默认窗口可直接看到生成和保存按钮，小窗口自动上下排版并纵向滚动。71项前端相关测试通过。
 新版操作、新旧截图对比和安全切回旧版的方法见[界面改版说明](docs/soft_minimal_ui.md)。
@@ -167,7 +178,7 @@ CLI 与当前 GUI 均调用这个实例方法，复用同一流程。
 | `qr_app/tracing.py` | 每请求轨迹、重复步骤检测、独立只读矩阵和嵌套载荷 |
 | `qr_app/service.py` | 参数检查 → 严格编码 → 计划 → 编码/ECC/矩阵/掩码 → 一次日志处理 |
 | `qr_app/core/` | 已实现字符转换、数据码字、RS、矩阵、BCH 格式信息与固定 Mask0 |
-| `qr_app/resources/qr_capacity_v1_v2.json` | 当前仅有 V1/L 规格，附来源和待复核状态 |
+| `qr_app/resources/qr_capacity_v1_v2.json` | V1/V2 × L/M/Q/H八组合规格，附来源与复核日期 |
 | `qr_app/extensions/` | 预留四项个人扩展位置，当前不自动导入或启用 |
 | `main_cli.py` | CLI 启动脚本，UTF-8 标准输入输出 |
 | `qr_app/presentation/` | CLI、步骤报告、matplotlib渲染、PNG保存、Qt环境和正式生成页面 |

@@ -6,7 +6,7 @@ import sys
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Open the QR Generator with eight-mask selection.")
+    parser = argparse.ArgumentParser(description="Open the QR Generator with V1/V2, L/M/Q/H and eight-mask selection.")
     parser.add_argument("--text", help="Prefill input without generating")
     parser.add_argument("--read-image", metavar="PATH",
                         help="Open Read QR and decode this image")
@@ -32,7 +32,9 @@ def main(argv=None):
     from .main_window import MainWindow
     from ..service import QRService
     from ..extensions.mask_selector import select_mask
-    window = MainWindow(service=QRService(mask_selector=select_mask))
+    # E01 startup wiring: AI-assisted, December 2026.
+    from ..extensions.version_selector import select_version
+    window = MainWindow(service=QRService(version_selector=select_version, mask_selector=select_mask))
     if not args.offscreen:
         available = app.primaryScreen().availableGeometry()
         window.resize(max(480, min(window.width(), available.width() - 40)),

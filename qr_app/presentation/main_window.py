@@ -1,5 +1,7 @@
 """Desktop window with generation, information and QR reading pages."""
 
+# E01 integration/help updates: AI-assisted, December 2026.
+
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import QFrame, QHBoxLayout, QMainWindow, QScrollArea, QShortcut, QTabWidget, QVBoxLayout, QWidget
@@ -46,6 +48,8 @@ class MainWindow(QMainWindow):
         self.generation_scroll.setWidget(self.generation_panel)
         if self.generation_panel.has_mask_selection:
             self.sidebar.badge.setText("V1  ·  L  ·  Eight masks")
+        if self.generation_panel.has_version_selection:
+            self.sidebar.badge.setText("V1 / V2 · L / M / Q / H")
         self.information_panel = InformationPanel()
         self.read_scroll = QScrollArea()
         self.read_scroll.setWidgetResizable(True)

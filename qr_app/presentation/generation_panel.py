@@ -14,6 +14,7 @@ from matplotlib.figure import Figure
 
 from ..models import QRRequest, QRResult, Source
 from ..service import QRService
+from ..extensions.version_selector import get_candidate_plans
 from .png_dialog import save_png_dialog
 from .renderer import draw_matrix
 from .gui_messages import generation_error_text, generation_warning_texts
@@ -58,6 +59,7 @@ class GenerationPanel(QWidget):
         self.service = service if service is not None else QRService()
         capabilities = getattr(self.service, "capabilities", frozenset())
         self.has_mask_selection = isinstance(capabilities, (set, frozenset)) and "mask_selection" in capabilities
+        self.has_version_selection = isinstance(capabilities, (set, frozenset)) and "version_ecc" in capabilities
         self.submitted_request = None
         self.last_result = None
         self.last_saved_artifact = None
@@ -83,6 +85,8 @@ class GenerationPanel(QWidget):
         title = "Mask Analysis" if self.has_mask_selection and show_mask_analysis else "Generate QR"
         self.header_row.addWidget(_label(title, name="pageTitle"), stretch=1)
         badge = "V1 / L · Eight masks" if self.has_mask_selection else "Baseline   ·   V1 / L / Mask 0"
+        if self.has_version_selection:
+            badge = "V1 / V2 · L / M / Q / H"
         mode_badge = _label(badge, name="modeBadge")
         mode_badge.setWordWrap(False)
         mode_badge.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
@@ -105,24 +109,72 @@ class GenerationPanel(QWidget):
         input_card.setMinimumWidth(230)
         left = QVBoxLayout(input_card)
         left.setContentsMargins(24, 24, 24, 24)
-        left.setSpacing(16)
+        left.setSpacing(10 if self.has_version_selection else 16)
         left.addWidget(_label("Your text", name="sectionTitle"))
-        left.addWidget(_label("ISO-8859-1 · 17 bytes maximum\nSpaces and line breaks count.", name="fieldHint"))
+        left.addWidget(_label("ISO-8859-1 · Spaces and line breaks count."
+                               if self.has_version_selection else
+                               "ISO-8859-1 · 17 bytes maximum\nSpaces and line breaks count.", name="fieldHint"))
         self.text_input = QPlainTextEdit()
         self.text_input.setObjectName("textInput")
         self.text_input.setAccessibleName("Text to encode")
         self.text_input.setPlaceholderText("Enter a short message or URL...")
         self.text_input.setMinimumHeight(128)
-        self.text_input.setMaximumHeight(216)
+        self.text_input.setMaximumHeight(128 if self.has_version_selection else 216)
         left.addWidget(self.text_input)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
+        # E01 controls and draft tracking: AI-assisted, December 2026.
+        self.encoding_controls = QWidget()
+        self.encoding_controls.setMinimumHeight(280)
+        settings = QVBoxLayout(self.encoding_controls)
+        settings.setContentsMargins(0, 0, 0, 0)
+        settings.setSpacing(6)
+        self.mode_combo = QComboBox()
+        self.mode_combo.setAccessibleName("QR generation mode")
+        self.mode_combo.addItem("Extended", "extended")
+        self.mode_combo.addItem("Baseline", "baseline")
+        self.mode_combo.setToolTip("Baseline fixes V1 / L / Mask 0; Extended enables version and ECC selection.")
+        self.version_combo = QComboBox()
+        self.version_combo.setAccessibleName("QR version")
+        self.version_combo.addItem("Auto", "auto")
+        self.version_combo.addItem("1 · 21 × 21", 1)
+        self.version_combo.addItem("2 · 25 × 25", 2)
+        self.version_combo.setToolTip("Auto chooses the smallest version that fits at the selected ECC.")
+        self.ecc_combo = QComboBox()
+        self.ecc_combo.setAccessibleName("QR error correction level")
+        self.ecc_combo.addItem("Auto", "auto")
+        self.ecc_combo.setToolTip("Auto tries L, M, Q, H in that order. Manual levels are never lowered.")
+        for level in ("L", "M", "Q", "H"):
+            self.ecc_combo.addItem(level, level)
+        for title, combo in (("Mode", self.mode_combo), ("Version", self.version_combo),
+                             ("ECC", self.ecc_combo)):
+            row_widget = QWidget()
+            row_widget.setFixedHeight(44)
+            row = QHBoxLayout(row_widget)
+            row.setContentsMargins(0, 0, 0, 0)
+            label = _label(title, name="fieldLabel")
+            label.setFixedWidth(48)
+            label.setBuddy(combo)
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(6)
+            combo.setMinimumHeight(40)
+            combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            row.addWidget(label)
+            row.addWidget(combo, stretch=1)
+            settings.addWidget(row_widget)
+        self.capacity_hint = _label(name="capacityHint")
+        settings.addWidget(self.capacity_hint)
+        settings.addWidget(_label("Auto prefers L, then M, Q, H; then the smallest version. "
+                                  "Higher ECC reduces capacity. Manual choices stay fixed.", name="fieldHint"))
+        self.encoding_controls.setVisible(self.has_version_selection)
+        left.addWidget(self.encoding_controls)
         self.mask_combo = QComboBox()
         self.mask_combo.setAccessibleName("QR mask selection")
         self.mask_combo.addItem("Auto · lowest penalty", "auto")
         for mask in range(8):
             self.mask_combo.addItem(f"Mask {mask}", mask)
-        self.mask_combo.addItem("Baseline · Mask 0", "baseline")
+        if not self.has_version_selection:
+            self.mask_combo.addItem("Baseline · Mask 0", "baseline")
         mask_label = _label("Mask", name="fieldLabel")
         mask_label.setBuddy(self.mask_combo)
         left.addWidget(mask_label)
@@ -152,6 +204,10 @@ class GenerationPanel(QWidget):
         self.input_rules_button.clicked.connect(lambda: self.information_requested.emit("input"))
         guidance.addWidget(self.input_rules_button, alignment=Qt.AlignLeft)
         left.addWidget(guide)
+        if self.has_version_selection:
+            # The settings already explain the workflow; retain direct access to rules.
+            guide.hide()
+            left.addWidget(self.input_rules_button, alignment=Qt.AlignLeft)
         splitter.addWidget(input_card)
 
         result_card = QFrame()
@@ -221,6 +277,9 @@ class GenerationPanel(QWidget):
                                "Check links before opening them.", name="privacyNote"))
 
         self.mask_combo.currentIndexChanged.connect(self._input_changed)
+        self.mode_combo.currentIndexChanged.connect(self._mode_changed)
+        self.version_combo.currentIndexChanged.connect(self._input_changed)
+        self.ecc_combo.currentIndexChanged.connect(self._input_changed)
         self.text_input.textChanged.connect(self._input_changed)
         self.generate_button.clicked.connect(self.generate)
         self.clear_button.clicked.connect(self.clear_input)
@@ -269,7 +328,11 @@ class GenerationPanel(QWidget):
         for button, available in enabled.items():
             button.setEnabled(available)
         self.text_input.setReadOnly(locked)
-        self.mask_combo.setEnabled(not locked)
+        extended = not self.has_version_selection or self.mode_combo.currentData() == "extended"
+        self.mode_combo.setEnabled(not locked and self.has_version_selection)
+        self.version_combo.setEnabled(not locked and extended and self.has_version_selection)
+        self.ecc_combo.setEnabled(not locked and extended and self.has_version_selection)
+        self.mask_combo.setEnabled(not locked and extended and self.has_mask_selection)
         if not locked:
             previous = self._focus_before_busy
             self._focus_before_busy = None
@@ -277,16 +340,51 @@ class GenerationPanel(QWidget):
                 previous.setFocus(Qt.OtherFocusReason)
 
     def _mask_settings(self):
+        if self.has_version_selection:
+            if self.mode_combo.currentData() == "baseline":
+                return "baseline", 0
+            return "extended", self.mask_combo.currentData() if self.has_mask_selection else 0
         choice = self.mask_combo.currentData() if self.has_mask_selection else "baseline"
         return ("baseline", 0) if choice == "baseline" else ("extended", choice)
+
+    def _version_settings(self):
+        if not self.has_version_selection or self.mode_combo.currentData() == "baseline":
+            return 1, "L"
+        return self.version_combo.currentData(), self.ecc_combo.currentData()
+
+    def _mode_changed(self):
+        baseline = self.mode_combo.currentData() == "baseline"
+        for combo, value in ((self.version_combo, 1 if baseline else "auto"),
+                             (self.ecc_combo, "L" if baseline else "auto"),
+                             (self.mask_combo, 0 if baseline else "auto")):
+            combo.blockSignals(True)
+            combo.setCurrentIndex(combo.findData(value))
+            combo.blockSignals(False)
+        self._input_changed()
 
     def _draft_matches(self):
         request = self.submitted_request
         return (request is not None and request.text == self.input_text()
-                and (request.mode, request.mask_id) == self._mask_settings())
+                and (request.mode, request.mask_id) == self._mask_settings()
+                and (request.version, request.ecc_level) == self._version_settings())
 
     def _input_changed(self):
         text = self.input_text()
+        capacity = self.CAPACITY_BYTES
+        if self.has_version_selection:
+            try:
+                candidates = get_candidate_plans(*self._version_settings(), self._mask_settings()[0])
+                capacity = max(p.capacity_bytes for p in candidates)
+                minimum = min(p.capacity_bytes for p in candidates)
+                self.capacity_hint.setText(
+                    f"Capacity: {capacity} bytes." if len(candidates) == 1 else
+                    f"Allowed capacities: {minimum}–{capacity} bytes. Actual combination shown after Generate.")
+                self.capacity_hint.setToolTip("; ".join(
+                    f"V{p.version}/{p.ecc_level}: {p.capacity_bytes} bytes" for p in candidates))
+            except Exception:
+                # Never let a broken resource escape a Qt slot or invent a capacity.
+                capacity = None
+                self.capacity_hint.setText("Capacity unavailable. Generate will report the configuration error.")
         try:
             length = len(text.encode("iso-8859-1", errors="strict"))
         except UnicodeEncodeError as error:
@@ -294,19 +392,20 @@ class GenerationPanel(QWidget):
                                    f"at position {error.start}. Use ISO-8859-1 text.")
             _tone(self.byte_hint, "error")
         else:
-            hint = f"{length} / {self.CAPACITY_BYTES} bytes"
-            if length > self.CAPACITY_BYTES:
-                hint += f" — exceeds capacity by {length - self.CAPACITY_BYTES}"
+            hint = f"{length} / {capacity} bytes" if capacity is not None else f"{length} bytes · capacity unavailable"
+            over_capacity = capacity is not None and length > capacity
+            if over_capacity:
+                hint += f" — exceeds capacity by {length - capacity}. Shorten text or change version/ECC."
             elif text and text.isspace():
                 hint += " — whitespace-only content"
             self.byte_hint.setText(hint)
-            _tone(self.byte_hint, "error" if length > self.CAPACITY_BYTES else "muted")
+            _tone(self.byte_hint, "error" if over_capacity else "muted")
         if not self.busy:
             if self.last_result is not None and self._draft_matches():
                 self._show_result_status()
             elif self.submitted_request is not None:
                 self.state = GenerationState.EDITING
-                self._status("Input or mask changed. The result below belongs to the previous submission. "
+                self._status("Input or QR settings changed. The result below belongs to the previous submission. "
                              "Click Generate to update it.", "Not updated", "warning")
             else:
                 self.state = GenerationState.EDITING if text else GenerationState.EMPTY
@@ -344,6 +443,7 @@ class GenerationPanel(QWidget):
             lines.insert(0, f"V{result.plan.version}  |  ECC {result.plan.ecc_level}  |  "
                          f"Mask {result.mask_id if result.mask_id is not None else 'unresolved'}  |  "
                          f"{result.plan.matrix_size} × {result.plan.matrix_size}")
+            lines.append(f"Capacity: {result.plan.capacity_bytes} bytes")
         byte_length = result.byte_length if result.byte_length is not None else "unresolved"
         lines.insert(1 if result.plan else 0, f"Bytes: {byte_length}  |  Completed steps: {len(result.trace_steps)}")
         log_labels = {"not_enabled": "not recorded", "written": "recorded",
@@ -382,7 +482,9 @@ class GenerationPanel(QWidget):
         if self.busy or self.saving:
             return None
         mode, mask_id = self._mask_settings()
-        request = QRRequest(text=self.input_text(), source=Source.GUI, mode=mode, mask_id=mask_id)
+        version, ecc_level = self._version_settings()
+        request = QRRequest(text=self.input_text(), source=Source.GUI, mode=mode, mask_id=mask_id,
+                            version=version, ecc_level=ecc_level)
         self.submitted_request = request
         self.last_result = None
         self.last_saved_artifact = None
