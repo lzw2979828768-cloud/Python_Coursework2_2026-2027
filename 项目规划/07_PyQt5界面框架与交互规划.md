@@ -15,4 +15,4 @@ Generate QR、Read QR、Information、Mask Analysis已接入。Generate QR默认
 - 说明较高ECC通常降低容量，超容量不静默降级。较小码或高ECC均不能保证任意设备扫码成功。
 - Information补充版本/ECC及自动顺序说明；控件有文本标签、键盘顺序，小窗口仍可操作。
 
-E03从公共页面列表增加教学页，支持两种矩阵尺寸和多块轨迹。Mask Analysis复用同次生成结果。不增加任务4的颜色、预设或显示设置面板。
+E03从公共页面列表增加教学页，支持两种矩阵尺寸和各ECC轨迹。Mask Analysis复用同次生成结果。不增加任务4的颜色、预设或显示设置面板。

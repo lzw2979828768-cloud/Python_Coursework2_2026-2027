@@ -1,13 +1,14 @@
 {
   "schema_version": "1.0",
-  "scope": "Only the V1/L baseline entry is transcribed; V1/V2 extensions are pending.",
+  "scope": "Version 1 and 2, L/M/Q/H, single Byte-mode segment with ISO-8859-1 and no ECI. All eight combinations use one RS block. Resource coverage does not imply UI/service selector integration.",
   "sources": [
-    "项目规划/02_系统架构与接口规划.md, section 7: V1/L 19 data + 7 ECC codewords",
-    "项目规划/08_输入与自动选择规则.md, sections 5 and 7: capacity 17 bytes, Mask0",
     "https://www.thonky.com/qr-code-tutorial/character-capacities",
-    "https://www.thonky.com/qr-code-tutorial/error-correction-table"
+    "https://www.thonky.com/qr-code-tutorial/error-correction-table",
+    "https://www.thonky.com/qr-code-tutorial/data-encoding",
+    "https://www.thonky.com/qr-code-tutorial/structure-final-message",
+    "https://www.thonky.com/qr-code-tutorial/module-placement-matrix"
   ],
-  "review_status": "Transcribed from planning; independent team specification review pending.",
+  "review_status": "Capacity and RS block rows checked against live Thonky tables on 2026-12-07; checked against existing independent RS fixtures and EncodingPlan constraints. Independent teammate review pending.",
   "plans": [
     {
       "version": 1,
@@ -16,10 +17,135 @@
       "capacity_bytes": 17,
       "data_codewords": 19,
       "ecc_codewords_per_block": 7,
-      "block_groups": [{"block_count": 1, "data_codewords_per_block": 19}],
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 19
+        }
+      ],
       "total_codewords": 26,
       "remainder_bits": 0,
       "character_count_bits": 8
+    },
+    {
+      "version": 1,
+      "ecc_level": "M",
+      "matrix_size": 21,
+      "capacity_bytes": 14,
+      "data_codewords": 16,
+      "ecc_codewords_per_block": 10,
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 16
+        }
+      ],
+      "total_codewords": 26,
+      "remainder_bits": 0,
+      "character_count_bits": 8
+    },
+    {
+      "version": 1,
+      "ecc_level": "Q",
+      "matrix_size": 21,
+      "capacity_bytes": 11,
+      "data_codewords": 13,
+      "ecc_codewords_per_block": 13,
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 13
+        }
+      ],
+      "total_codewords": 26,
+      "remainder_bits": 0,
+      "character_count_bits": 8
+    },
+    {
+      "version": 1,
+      "ecc_level": "H",
+      "matrix_size": 21,
+      "capacity_bytes": 7,
+      "data_codewords": 9,
+      "ecc_codewords_per_block": 17,
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 9
+        }
+      ],
+      "total_codewords": 26,
+      "remainder_bits": 0,
+      "character_count_bits": 8
+    },
+    {
+      "version": 2,
+      "ecc_level": "L",
+      "matrix_size": 25,
+      "capacity_bytes": 32,
+      "data_codewords": 34,
+      "ecc_codewords_per_block": 10,
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 34
+        }
+      ],
+      "total_codewords": 44,
+      "remainder_bits": 7,
+      "character_count_bits": 8
+    },
+    {
+      "version": 2,
+      "ecc_level": "M",
+      "matrix_size": 25,
+      "capacity_bytes": 26,
+      "data_codewords": 28,
+      "ecc_codewords_per_block": 16,
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 28
+        }
+      ],
+      "total_codewords": 44,
+      "remainder_bits": 7,
+      "character_count_bits": 8
+    },
+    {
+      "version": 2,
+      "ecc_level": "Q",
+      "matrix_size": 25,
+      "capacity_bytes": 20,
+      "data_codewords": 22,
+      "ecc_codewords_per_block": 22,
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 22
+        }
+      ],
+      "total_codewords": 44,
+      "remainder_bits": 7,
+      "character_count_bits": 8
+    },
+    {
+      "version": 2,
+      "ecc_level": "H",
+      "matrix_size": 25,
+      "capacity_bytes": 14,
+      "data_codewords": 16,
+      "ecc_codewords_per_block": 28,
+      "block_groups": [
+        {
+          "block_count": 1,
+          "data_codewords_per_block": 16
+        }
+      ],
+      "total_codewords": 44,
+      "remainder_bits": 7,
+      "character_count_bits": 8
     }
-  ]
+  ],
+  "reference_checked_on": "2026-12-07"
 }
