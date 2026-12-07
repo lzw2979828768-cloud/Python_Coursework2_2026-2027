@@ -25,7 +25,7 @@ class _LineIcon(QIconEngine):
         return result
 
     def paint(self, painter, rect, mode, state):
-        ink = "#FFFFFF" if state == QIcon.On else TOKENS["secondary"]
+        ink = TOKENS["action"] if state == QIcon.On else TOKENS["secondary"]
         if mode == QIcon.Disabled:
             ink = TOKENS["disabled"]
         painter.save()

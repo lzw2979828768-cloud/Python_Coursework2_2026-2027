@@ -1,0 +1,51 @@
+{
+  "input": "https://example.org",
+  "note": "Synthetic public example; 150% capture precedes final spacing-only adjustment.",
+  "runs": [
+    {
+      "platform": "windows",
+      "qt": "5.15.2",
+      "dpr": 1.0,
+      "narrow_size": [
+        480,
+        400
+      ],
+      "horizontal_scroll": 0,
+      "decoded": "https://example.org",
+      "normal_size": [
+        1240,
+        820
+      ]
+    },
+    {
+      "platform": "windows",
+      "qt": "5.15.2",
+      "dpr": 1.5,
+      "narrow_size": [
+        480,
+        400
+      ],
+      "horizontal_scroll": 0,
+      "decoded": "https://example.org",
+      "normal_size": [
+        1240,
+        820
+      ]
+    },
+    {
+      "platform": "windows",
+      "qt": "5.15.2",
+      "dpr": 2.0,
+      "narrow_size": [
+        480,
+        400
+      ],
+      "horizontal_scroll": 0,
+      "decoded": "https://example.org",
+      "normal_size": [
+        1240,
+        785
+      ]
+    }
+  ]
+}

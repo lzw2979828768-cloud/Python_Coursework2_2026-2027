@@ -2,10 +2,11 @@
 
 # E01 integration/help updates: AI-assisted, December 2026.
 
-from PyQt5.QtCore import QEvent, QSize, Qt, pyqtSignal
-from PyQt5.QtWidgets import QBoxLayout, QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QPushButton, QTextBrowser, QVBoxLayout, QWidget
+from PyQt5.QtCore import QSize, Qt, pyqtSignal
+from PyQt5.QtWidgets import QBoxLayout, QComboBox, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
 from .theme import TOKENS, information_stylesheet
+from .controls import RoundedComboBox
 
 
 SECTIONS = (
@@ -175,27 +176,8 @@ text should match the submitted text.</li>
 """
 
 
-class _SectionSelector(QComboBox):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setView(QListView())
-        # The list's rounded QSS does not change the native popup window.
-        # Remove its rectangular frame/shadow and let the rounded list draw
-        # against a transparent shell; keep Qt.Popup dismissal and focus.
-        popup = self.view().window()
-        popup.setObjectName("informationPopup")
-        popup.setWindowFlags(popup.windowFlags() | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
-        popup.setAttribute(Qt.WA_TranslucentBackground, True)
-        popup.setFrameShape(QFrame.NoFrame)
-        self._popup = popup
-        popup.installEventFilter(self)
-
-    def eventFilter(self, watched, event):
-        if watched is self._popup and event.type() == QEvent.Paint:
-            # Qt's combo container paints PE_PanelMenu even with NoFrame.
-            # Suppress that square surface; the list paints its own border.
-            return True
-        return super().eventFilter(watched, event)
+# Keep the existing internal name for callers and tests.
+_SectionSelector = RoundedComboBox
 
 
 class _InformationBrowser(QTextBrowser):

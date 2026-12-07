@@ -4,7 +4,7 @@
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import QFrame, QHBoxLayout, QMainWindow, QScrollArea, QShortcut, QTabWidget, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QFrame, QHBoxLayout, QLabel, QMainWindow, QScrollArea, QShortcut, QTabWidget, QVBoxLayout, QWidget
 
 from .generation_panel import GenerationPanel
 from .mask_analysis_panel import MaskAnalysisPanel
@@ -30,15 +30,32 @@ class MainWindow(QMainWindow):
             pages.append(("Mask Analysis", "mask", "navMask"))
         shell = QWidget()
         shell.setObjectName("appShell")
-        layout = QHBoxLayout(shell)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(16)
+        # AI-assisted PCL-inspired shell; pages continue to own their behavior.
+        shell_layout = QVBoxLayout(shell)
+        shell_layout.setContentsMargins(0, 0, 0, 0)
+        shell_layout.setSpacing(0)
+        header = QFrame()
+        header.setObjectName("appHeader")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(24, 14, 24, 14)
+        title = QLabel("QR Generator")
+        title.setObjectName("appTitle")
+        header_layout.addWidget(title)
+        header_layout.addStretch()
+        self.header_note = QLabel("Create · Read · Explore")
+        self.header_note.setObjectName("appHeaderNote")
+        header_layout.addWidget(self.header_note)
+        shell_layout.addWidget(header)
+        layout = QHBoxLayout()
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        shell_layout.addLayout(layout, stretch=1)
         self.sidebar = Sidebar(pages=pages)
         layout.addWidget(self.sidebar)
         self.workspace = QFrame()
         self.workspace.setObjectName("workspaceSurface")
         content = QVBoxLayout(self.workspace)
-        content.setContentsMargins(8, 8, 8, 8)
+        content.setContentsMargins(0, 0, 0, 0)
         self.tabs = QTabWidget()
         self.tabs.setObjectName("applicationTabs")
         self.tabs.setDocumentMode(True)
@@ -97,6 +114,7 @@ class MainWindow(QMainWindow):
     def _update_sidebar_mode(self):
         automatic = self.width() < 1000
         self.sidebar.set_compact(automatic or self._sidebar_user_compact, automatic=automatic)
+        self.header_note.setVisible(self.width() >= 620)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

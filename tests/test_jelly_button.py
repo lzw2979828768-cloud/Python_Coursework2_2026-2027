@@ -57,8 +57,12 @@ class JellyButtonTests(unittest.TestCase):
         data = image.bits()
         data.setsize(image.byteCount())
         pixels = np.frombuffer(data, dtype=np.uint8).reshape(image.height(), image.width(), 4)
-        dark = np.flatnonzero(np.all(pixels[image.height() // 2, :, :3] < 90, axis=1))
-        return dark[-1] - dark[0] + 1
+        # The primary surface is now blue. Measure its saturated silhouette,
+        # including pressed/hover shades, instead of assuming a black theme.
+        row = pixels[image.height() // 2, :, :3].astype(int)
+        surface = np.flatnonzero((row[:, 2] - row[:, 0] > 60) & (row[:, 0] < 110))
+        self.assertGreater(surface.size, 0, "Primary button surface must be visible")
+        return surface[-1] - surface[0] + 1
 
     def test_mouse_press_and_rebound_keep_layout_and_submit_once(self):
         from PyQt5.QtCore import QPointF, Qt

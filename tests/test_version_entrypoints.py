@@ -143,6 +143,32 @@ class VersionGUITests(unittest.TestCase):
                 self.choose(combo, "auto")
                 self.assertTrue(panel.save_button.isEnabled())
 
+    def test_rounded_popup_keyboard_cancel_and_commit_keep_request_semantics(self):
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtTest import QSignalSpy, QTest
+        panel = self.panel
+        panel.text_input.setPlainText("known")
+        result = panel.generate()
+        combo = panel.version_combo
+        changed = QSignalSpy(combo.currentIndexChanged)
+        combo.showPopup()
+        self.app.processEvents()
+        QTest.keyClick(combo.view(), Qt.Key_Down)
+        QTest.keyClick(combo.view(), Qt.Key_Escape)
+        self.assertEqual(combo.currentData(), "auto")
+        self.assertEqual(len(changed), 0)
+        self.assertTrue(panel.save_button.isEnabled())
+        combo.showPopup()
+        self.app.processEvents()
+        QTest.keyClick(combo.view(), Qt.Key_Down)
+        QTest.keyClick(combo.view(), Qt.Key_Return)
+        self.assertEqual(combo.currentData(), 1)
+        self.assertEqual(len(changed), 1)
+        self.assertIs(panel.last_result, result)
+        self.assertFalse(panel.save_button.isEnabled())
+        self.assertEqual(self.service.generate_qr.call_count, 1)
+        self.assertFalse(combo.view().window().isVisible())
+
     def test_capacity_failures_clear_old_image_and_keep_manual_choices(self):
         panel = self.panel
         panel.text_input.setPlainText("known")

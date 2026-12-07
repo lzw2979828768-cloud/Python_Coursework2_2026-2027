@@ -1,9 +1,25 @@
 """Page navigation with a compact mode and no page ownership."""
 
-from PyQt5.QtCore import QSize, Qt, pyqtSignal
+from PyQt5.QtCore import QRectF, QSize, Qt, pyqtSignal
+from PyQt5.QtGui import QColor, QPainter
 from PyQt5.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from .icons import line_icon
+from .theme import TOKENS
+
+
+class NavigationButton(QToolButton):
+    """Native keyboard/checkable behavior with a persistent position marker."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.isChecked():
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(TOKENS["action"]))
+            painter.drawRoundedRect(QRectF(2, 12, 3, self.height() - 24), 1.5, 1.5)
+            painter.end()
 
 
 PAGES = (
@@ -25,7 +41,7 @@ class Sidebar(QFrame):
         self.compact = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 18, 12, 16)
-        layout.setSpacing(16)
+        layout.setSpacing(10)
         brand = QHBoxLayout()
         brand.setSpacing(10)
         self.mark = QLabel("Q")
@@ -38,9 +54,9 @@ class Sidebar(QFrame):
         names = QVBoxLayout(self.brand_text)
         names.setContentsMargins(0, 0, 0, 0)
         names.setSpacing(2)
-        title = QLabel("QR Generator")
+        title = QLabel("QR workspace")
         title.setObjectName("brandTitle")
-        subtitle = QLabel("Desktop workspace")
+        subtitle = QLabel("Create and inspect")
         subtitle.setObjectName("brandSubtitle")
         names.addWidget(title)
         names.addWidget(subtitle)
@@ -52,7 +68,7 @@ class Sidebar(QFrame):
         tools.addWidget(self.caption, stretch=1)
         self.collapse_button = QToolButton()
         self.collapse_button.setObjectName("collapseNavigation")
-        self.collapse_button.setFixedSize(28, 28)
+        self.collapse_button.setFixedSize(32, 32)
         self.collapse_button.setIconSize(QSize(18, 18))
         self.collapse_button.clicked.connect(lambda: self.collapse_requested.emit())
         tools.addWidget(self.collapse_button)
@@ -61,7 +77,7 @@ class Sidebar(QFrame):
         self.group.setExclusive(True)
         self.buttons = []
         for index, (text, icon_name, object_name) in enumerate(self.pages):
-            button = QToolButton()
+            button = NavigationButton()
             button.setObjectName(object_name)
             button.setProperty("nav", True)
             button.setText(text)

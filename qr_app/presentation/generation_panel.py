@@ -19,6 +19,7 @@ from .png_dialog import save_png_dialog
 from .renderer import draw_matrix
 from .gui_messages import generation_error_text, generation_warning_texts
 from .jelly_button import JellyButton
+from .controls import RoundedComboBox
 from .theme import TOKENS, tone_stylesheet
 
 _LOGGER = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ class GenerationPanel(QWidget):
         input_card.setObjectName("inputCard")
         input_card.setMinimumWidth(230)
         left = QVBoxLayout(input_card)
-        left.setContentsMargins(24, 24, 24, 24)
+        left.setContentsMargins(20, 20, 20, 20)
         left.setSpacing(10 if self.has_version_selection else 16)
         left.addWidget(_label("Your text", name="sectionTitle"))
         left.addWidget(_label("ISO-8859-1 · Spaces and line breaks count."
@@ -118,29 +119,29 @@ class GenerationPanel(QWidget):
         self.text_input.setObjectName("textInput")
         self.text_input.setAccessibleName("Text to encode")
         self.text_input.setPlaceholderText("Enter a short message or URL...")
-        self.text_input.setMinimumHeight(128)
-        self.text_input.setMaximumHeight(128 if self.has_version_selection else 216)
+        self.text_input.setMinimumHeight(104 if self.has_version_selection else 128)
+        self.text_input.setMaximumHeight(104 if self.has_version_selection else 216)
         left.addWidget(self.text_input)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
         # E01 controls and draft tracking: AI-assisted, December 2026.
         self.encoding_controls = QWidget()
-        self.encoding_controls.setMinimumHeight(280)
+        self.encoding_controls.setMinimumHeight(244)
         settings = QVBoxLayout(self.encoding_controls)
         settings.setContentsMargins(0, 0, 0, 0)
         settings.setSpacing(6)
-        self.mode_combo = QComboBox()
+        self.mode_combo = RoundedComboBox()
         self.mode_combo.setAccessibleName("QR generation mode")
         self.mode_combo.addItem("Extended", "extended")
         self.mode_combo.addItem("Baseline", "baseline")
         self.mode_combo.setToolTip("Baseline fixes V1 / L / Mask 0; Extended enables version and ECC selection.")
-        self.version_combo = QComboBox()
+        self.version_combo = RoundedComboBox()
         self.version_combo.setAccessibleName("QR version")
         self.version_combo.addItem("Auto", "auto")
         self.version_combo.addItem("1 · 21 × 21", 1)
         self.version_combo.addItem("2 · 25 × 25", 2)
         self.version_combo.setToolTip("Auto chooses the smallest version that fits at the selected ECC.")
-        self.ecc_combo = QComboBox()
+        self.ecc_combo = RoundedComboBox()
         self.ecc_combo.setAccessibleName("QR error correction level")
         self.ecc_combo.addItem("Auto", "auto")
         self.ecc_combo.setToolTip("Auto tries L, M, Q, H in that order. Manual levels are never lowered.")
@@ -168,7 +169,7 @@ class GenerationPanel(QWidget):
                                   "Higher ECC reduces capacity. Manual choices stay fixed.", name="fieldHint"))
         self.encoding_controls.setVisible(self.has_version_selection)
         left.addWidget(self.encoding_controls)
-        self.mask_combo = QComboBox()
+        self.mask_combo = RoundedComboBox()
         self.mask_combo.setAccessibleName("QR mask selection")
         self.mask_combo.addItem("Auto · lowest penalty", "auto")
         for mask in range(8):
@@ -215,7 +216,7 @@ class GenerationPanel(QWidget):
         result_card.setObjectName("resultCard")
         result_card.setMinimumWidth(240)
         right = QVBoxLayout(result_card)
-        right.setContentsMargins(24, 24, 24, 24)
+        right.setContentsMargins(20, 20, 20, 20)
         right.setSpacing(12)
         top = QHBoxLayout()
         top.addWidget(_label("Preview", name="sectionTitle"), stretch=1)
