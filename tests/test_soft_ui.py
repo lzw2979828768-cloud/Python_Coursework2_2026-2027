@@ -56,18 +56,19 @@ class SoftUITests(unittest.TestCase):
         self.service.generate_qr.assert_not_called()
 
     def test_manual_collapse_preserves_current_page_and_request(self):
+        from PyQt5.QtTest import QTest
         self.panel.text_input.setPlainText("known")
         self.panel.generate_button.click()
         result = self.panel.last_result
         self.window.show_information()
         self.window.sidebar.collapse_button.click()
-        self.app.processEvents()
+        QTest.qWait(260)
         self.assertTrue(self.window.sidebar.compact)
         self.assertEqual(self.window.sidebar.width(), 72)
         self.assertTrue(self.sidebar_button("Information").isChecked())
         self.assertEqual(self.sidebar_button("Generate QR").accessibleName(), "Generate QR")
         self.window.sidebar.collapse_button.click()
-        self.app.processEvents()
+        QTest.qWait(260)
         self.assertFalse(self.window.sidebar.compact)
         self.assertIs(self.panel.last_result, result)
         self.window.show_generation()

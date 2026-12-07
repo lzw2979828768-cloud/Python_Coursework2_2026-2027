@@ -10,7 +10,7 @@ def main(argv=None):
     parser.add_argument("--text", help="Prefill input without generating")
     parser.add_argument("--read-image", metavar="PATH",
                         help="Open Read QR and decode this image")
-    parser.add_argument("--reduced-motion", action="store_true", help="Disable button motion")
+    parser.add_argument("--reduced-motion", action="store_true", help="Disable button, navigation and page motion")
     parser.add_argument("--offscreen", action="store_true", help="Hidden check with automatic close")
     parser.add_argument("--close-after-ms", type=int, help="Automatically close after 250..60000 ms")
     args = parser.parse_args(argv)

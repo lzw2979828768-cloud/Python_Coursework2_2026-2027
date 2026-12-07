@@ -4,12 +4,13 @@
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import QFrame, QHBoxLayout, QLabel, QMainWindow, QScrollArea, QShortcut, QTabWidget, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QFrame, QHBoxLayout, QLabel, QMainWindow, QScrollArea, QShortcut, QVBoxLayout, QWidget
 
 from .generation_panel import GenerationPanel
 from .mask_analysis_panel import MaskAnalysisPanel
 from .information import InformationPanel
 from .navigation import Sidebar
+from .motion import AnimatedTabs
 from .read_panel import ReadPanel
 from .theme import application_stylesheet
 
@@ -56,7 +57,7 @@ class MainWindow(QMainWindow):
         self.workspace.setObjectName("workspaceSurface")
         content = QVBoxLayout(self.workspace)
         content.setContentsMargins(0, 0, 0, 0)
-        self.tabs = QTabWidget()
+        self.tabs = AnimatedTabs()
         self.tabs.setObjectName("applicationTabs")
         self.tabs.setDocumentMode(True)
         self.generation_scroll = QScrollArea()
@@ -141,5 +142,6 @@ class MainWindow(QMainWindow):
             self.information_panel._jump_to_section(index)
 
     def closeEvent(self, event):
+        self.tabs.cancel_transition()
         self.generation_panel.dispose()
         super().closeEvent(event)

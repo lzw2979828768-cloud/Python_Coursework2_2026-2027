@@ -8,7 +8,7 @@ from pathlib import Path
 TOKENS = MappingProxyType({
     "page": "#F4F6FA", "surface": "#FFFFFF", "surface_soft": "#F4F6FA",
     "subtle": "#EDF2FA", "hover": "#E8F0FF", "border": "#DCE3EE",
-    "input_border": "#8491A5", "selection": "#E8F0FF",
+    "input_border": "#8491A5", "selection": "#E8F0FF", "pressed": "#D9E5FB",
     "text": "#26334D", "secondary": "#59677D", "disabled": "#66748A",
     "focus": "#3567CE", "action": "#3567CE", "action_hover": "#2C58B4",
     "mint": "#E5F4EB", "mint_ink": "#237A49", "peach": "#FFF3D9",
