@@ -8,6 +8,7 @@ from .theme import TOKENS, information_stylesheet
 
 SECTIONS = (
     ("start", "Quick start"),
+    ("reading", "Reading a QR image"),
     ("model", "How information is represented"),
     ("input", "Input rules and capacity"),
     ("integrity", "Data integrity and error handling"),
@@ -18,13 +19,49 @@ SECTIONS = (
 _CONTENT = r"""
 <h2 id="start"><a name="start"></a>Quick start</h2>
 <p>This application creates a basic black-and-white QR code locally. The current
-settings are <b>Version 1, error correction Level L, Mask 0 and Byte mode</b>.</p>
+settings are <b>Version 1, error correction Level L and Byte mode</b>.
+Baseline uses Mask 0. With mask selection enabled, Auto evaluates all eight masks
+and chooses the lowest total penalty; ties use the lowest mask number.
+You can also select Mask 0 through Mask 7 manually.</p>
 <ol>
 <li>Open <b>Generate QR</b> and enter a short message or URL.</li>
-<li>Check the byte count, then click <b>Generate</b>.</li>
+<li>Check the byte count and available mask setting, then click <b>Generate</b>.</li>
 <li>Check the submitted text and result before clicking <b>Save PNG</b>.</li>
+<li>Open <b>Read QR</b> to import an existing image and read the text it contains.</li>
 </ol>
-<p>Typing, clearing input, saving, and switching pages do not submit a new generation request.</p>
+<p>The mask table shows N1 (same-colour runs), N2 (same-colour 2 × 2 blocks),
+N3 (finder-like run ratios, including light borders), N4 (dark/light balance), and their total. Lower is better.
+An asterisk marks the selected mask. Manual selection also shows all eight scores.</p>
+<p>Typing, changing the mask, clearing input, saving, and switching pages do not submit a new generation request.</p>
+
+<h2 id="reading"><a name="reading"></a>Reading a QR image</h2>
+<p><b>Read QR</b> imports an existing image, locates a QR code inside it and displays
+the text that the code contains. The image is decoded locally: nothing is uploaded,
+the image file itself is never modified, and a decoded link is never opened automatically.</p>
+<ol>
+<li>Open <b>Read QR</b> and click <b>Choose image…</b>, or drop a PNG, JPG or BMP file
+onto the image area.</li>
+<li>The image appears with its detected corners outlined, and the decoded content is
+shown as plain, selectable text.</li>
+<li>Use <b>Copy text</b> to place the content on the clipboard, or <b>Clear</b> to remove
+the image and the content.</li>
+</ol>
+<table width="100%" cellspacing="0" cellpadding="7" border="1">
+<tr><th align="left">Result</th><th align="left">Meaning</th></tr>
+<tr><td>Read</td><td>A QR code was found and decoded. The file name, image size,
+character and byte counts and the error correction level are listed; when several
+codes are present, the first one is displayed.</td></tr>
+<tr><td>No QR</td><td>The file is an image, but no QR code was detected in it.
+A sharper, straight-on and uncropped picture usually helps.</td></tr>
+<tr><td>Error</td><td>The file could not be opened as an image, or the bundled reader
+component is missing from this installation.</td></tr>
+</table>
+<p>Reading is separate from generating. An imported image is never re-encoded, and the
+Read QR page does not change the text or the saved PNG on Generate QR. The reader also
+searches rotated and inverted images, but heavy blur, glare or a cropped border can still
+prevent a match.</p>
+<p><b>A decoded QR code is not trustworthy by itself.</b> Anyone can print a code that
+points anywhere, so inspect a link and its domain before opening it.</p>
 
 <h2 id="model"><a name="model"></a>How information is represented</h2>
 <p><b>Text → bytes → bits → error correction → matrix → image</b></p>
@@ -37,7 +74,7 @@ and the text bytes are followed by terminator and padding bits/codewords.</td></
 <tr><td>Data and correction</td><td>V1/L contains 19 data codewords and 7 Reed–Solomon
 error correction codewords: 26 bytes, or 208 bits, in total.</td></tr>
 <tr><td>Matrix and format</td><td>The bits are placed in a 21 × 21 matrix around
-the reserved patterns. Mask 0 is applied to the data area; BCH-protected format
+the reserved patterns. The selected mask (Mask 0 in baseline) is applied to the data area; BCH-protected format
 information records the error correction level and mask. V1 has no alignment pattern.</td></tr>
 <tr><td>Image</td><td>0 is white and 1 is black. The image keeps square modules
 and a white quiet zone of at least four modules on every side.</td></tr>
@@ -97,6 +134,9 @@ URLs or check whether the destination is trustworthy.</li>
 a successfully decoded QR can still point to an unsafe site.</li>
 <li>No automatic usage-history log is enabled by default. The result shows the
 usage-log status. Explicit PNG exports contain the encoded content.</li>
+<li>An imported image is decoded locally and is not copied or uploaded. Decoded
+content is displayed as plain text, is never interpreted as HTML, and decoded
+links are not opened.</li>
 <li>Clear input only clears the draft. It does not delete PNG files already saved;
 delete those files yourself when you no longer need them.</li>
 </ul>
@@ -113,6 +153,8 @@ failure preserves the old destination and lets you retry with the current QR.</l
 white quiet zone intact; avoid cropping, blurring or stretching the image.</li>
 <li>Check the decoded content from both the screen and a saved copy with your phone.
 Small images, poor contrast or altered borders can reduce scan reliability.</li>
+<li>To confirm what a saved file contains, open it with <b>Read QR</b>; the decoded
+text should match the submitted text.</li>
 </ul>
 <p><a href="#start">Back to the quick start</a></p>
 """

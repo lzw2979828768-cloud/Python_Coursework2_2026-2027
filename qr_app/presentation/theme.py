@@ -44,6 +44,11 @@ QLabel#modeBadge { color: $secondary; background: $subtle; border-radius: 10px; 
 QLabel#stateLabel { font-weight: 600; }
 QLabel#placeholder { color: $secondary; background: $surface_soft; border-radius: 16px; }
 QFrame#inputCard, QFrame#resultCard { background: $surface; border: 1px solid $border; border-radius: ${radius_card}px; }
+QWidget#readPanel { background: $surface_soft; }
+QLabel#dropZone { color: $secondary; background: $surface_soft; border: 2px dashed #D8DBE1; border-radius: 16px; padding: 12px; }
+QLabel#dropZone[hasImage="true"] { background: $surface; border-style: solid; border-color: $border; padding: 6px; }
+QLabel#dropZone[dragActive="true"] { border-color: $focus; background: #EDF3FB; }
+QPlainTextEdit#decodedText { font-family: "Consolas"; }
 QFrame#inputGuide { background: $surface_soft; border: none; border-radius: 14px; }
 QLabel#guideTitle { font-weight: 600; }
 QPlainTextEdit { background: $surface_soft; color: $text; border: 1px solid $border; border-radius: ${radius_control}px; padding: 12px; selection-background-color: #DCE8F8; }
@@ -74,7 +79,16 @@ QPushButton#clearButton, QPushButton#inputRulesButton { background: transparent;
 QPushButton#clearButton:hover, QPushButton#inputRulesButton:hover { background: $subtle; }
 QPushButton#clearButton:focus, QPushButton#inputRulesButton:focus { border: 2px solid $focus; }
 QPushButton#saveButton { background: $subtle; color: $text; font-weight: 600; }
-QPushButton:disabled, QPushButton#generateButton:disabled, QPushButton#saveButton:disabled {
+QPushButton#readButton { background: $action; color: white; border-color: $action; font-weight: 600; }
+QPushButton#readButton:hover { background: $action_hover; }
+QPushButton#readButton:pressed { background: #101113; }
+QPushButton#readButton:focus { border: 2px solid $focus; }
+QPushButton#copyButton { background: $subtle; color: $text; font-weight: 600; }
+QPushButton#clearReadButton, QPushButton#readRulesButton { background: transparent; border-color: transparent; }
+QPushButton#clearReadButton:hover, QPushButton#readRulesButton:hover { background: $subtle; }
+QPushButton#clearReadButton:focus, QPushButton#readRulesButton:focus { border: 2px solid $focus; }
+QPushButton:disabled, QPushButton#generateButton:disabled, QPushButton#saveButton:disabled,
+QPushButton#readButton:disabled, QPushButton#copyButton:disabled, QPushButton#clearReadButton:disabled {
     color: $disabled; background: $subtle; border-color: $border; }
 QComboBox { min-height: 28px; background: $surface; border: 1px solid $border; border-radius: ${radius_control}px; padding: 5px 40px 5px 12px; }
 QComboBox:hover { border-color: #C6CAD0; }

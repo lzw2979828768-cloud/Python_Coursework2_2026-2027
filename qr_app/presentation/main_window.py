@@ -1,12 +1,14 @@
-"""Desktop window with generation and read-only information pages."""
+"""Desktop window with generation, information and QR reading pages."""
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import QFrame, QHBoxLayout, QMainWindow, QScrollArea, QShortcut, QTabWidget, QVBoxLayout, QWidget
 
 from .generation_panel import GenerationPanel
+from .mask_analysis_panel import MaskAnalysisPanel
 from .information import InformationPanel
 from .navigation import Sidebar
+from .read_panel import ReadPanel
 from .theme import application_stylesheet
 
 class MainWindow(QMainWindow):
@@ -17,12 +19,19 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(480, 400)
         self.setStyleSheet(application_stylesheet())
         self._sidebar_user_compact = False
+        # The panel decides which optional pages exist; the sidebar and the tab
+        # order are built from that single answer so their indexes always agree.
+        self.generation_panel = GenerationPanel(service=service, show_mask_analysis=False)
+        pages = [("Generate QR", "qr", "navGenerate"), ("Read QR", "read", "navRead"),
+                 ("Information", "info", "navInformation")]
+        if self.generation_panel.has_mask_selection:
+            pages.append(("Mask Analysis", "mask", "navMask"))
         shell = QWidget()
         shell.setObjectName("appShell")
         layout = QHBoxLayout(shell)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(16)
-        self.sidebar = Sidebar()
+        self.sidebar = Sidebar(pages=pages)
         layout.addWidget(self.sidebar)
         self.workspace = QFrame()
         self.workspace.setObjectName("workspaceSurface")
@@ -34,12 +43,29 @@ class MainWindow(QMainWindow):
         self.generation_scroll = QScrollArea()
         self.generation_scroll.setWidgetResizable(True)
         self.generation_scroll.setFrameShape(QFrame.NoFrame)
-        self.generation_panel = GenerationPanel(service=service)
         self.generation_scroll.setWidget(self.generation_panel)
+        if self.generation_panel.has_mask_selection:
+            self.sidebar.badge.setText("V1  ·  L  ·  Eight masks")
         self.information_panel = InformationPanel()
+        self.read_scroll = QScrollArea()
+        self.read_scroll.setWidgetResizable(True)
+        self.read_scroll.setFrameShape(QFrame.NoFrame)
+        self.read_panel = ReadPanel()
+        self.read_scroll.setWidget(self.read_panel)
         self.tabs.addTab(self.generation_scroll, "Generate QR")
+        self.tabs.addTab(self.read_scroll, "Read QR")
         self.tabs.addTab(self.information_panel, "Information")
-        self.tabs.setTabToolTip(1, "Input rules, information model, privacy and safe use (F1)")
+        self.mask_panel = None
+        if self.generation_panel.has_mask_selection:
+            self.mask_scroll = QScrollArea()
+            self.mask_scroll.setWidgetResizable(True)
+            self.mask_scroll.setFrameShape(QFrame.NoFrame)
+            self.mask_panel = MaskAnalysisPanel()
+            self.mask_scroll.setWidget(self.mask_panel)
+            self.tabs.addTab(self.mask_scroll, "Mask Analysis")
+            self.generation_panel.analysis_changed.connect(self._refresh_analysis)
+        self.tabs.setTabToolTip(self.tabs.indexOf(self.information_panel),
+                                "Input rules, information model, privacy and safe use (F1)")
         self.tabs.tabBar().hide()
         content.addWidget(self.tabs)
         layout.addWidget(self.workspace, stretch=1)
@@ -49,10 +75,16 @@ class MainWindow(QMainWindow):
         self.sidebar.set_current(0)
         self.information_panel.back_to_generate.connect(self.show_generation)
         self.generation_panel.information_requested.connect(self.show_information_section)
+        self.read_panel.information_requested.connect(self.show_information_section)
         self._information_shortcut = QShortcut(QKeySequence(Qt.Key_F1), self)
         self._information_shortcut.activated.connect(self.show_information)
         self.setCentralWidget(shell)
         self._update_sidebar_mode()
+
+    def _refresh_analysis(self):
+        panel = self.generation_panel
+        self.mask_panel.update_result(panel.submitted_request, panel.last_result,
+                                      stale=not panel._draft_matches())
 
     def toggle_navigation(self):
         self._sidebar_user_compact = not self._sidebar_user_compact
@@ -74,6 +106,10 @@ class MainWindow(QMainWindow):
     def show_generation(self):
         self.tabs.setCurrentWidget(self.generation_scroll)
         self.generation_panel.text_input.setFocus(Qt.TabFocusReason)
+
+    def show_read(self):
+        self.tabs.setCurrentWidget(self.read_scroll)
+        self.read_panel.choose_button.setFocus(Qt.TabFocusReason)
 
     def show_information_section(self, anchor):
         self.show_information()

@@ -44,10 +44,23 @@ class _LineIcon(QIconEngine):
             painter.drawLine(21, 15, 21, 21)
             painter.drawLine(15, 18, 15, 21)
             painter.drawLine(15, 21, 18, 21)
+        elif self.name == "mask":
+            for row in range(3):
+                for col in range(3):
+                    painter.setBrush(QColor(ink) if (row + col) % 2 == 0 else Qt.NoBrush)
+                    painter.drawRect(QRectF(3 + col * 6, 3 + row * 6, 5, 5))
         elif self.name == "info":
             painter.drawEllipse(QRectF(3, 3, 18, 18))
             painter.drawLine(12, 11, 12, 17)
             painter.drawPoint(12, 7)
+        elif self.name == "read":
+            # Scan frame: four corner brackets around a horizontal scan line.
+            for x1, y1, x2, y2 in ((3, 8, 3, 3), (3, 3, 8, 3),
+                                   (16, 3, 21, 3), (21, 3, 21, 8),
+                                   (21, 16, 21, 21), (21, 21, 16, 21),
+                                   (8, 21, 3, 21), (3, 21, 3, 16)):
+                painter.drawLine(x1, y1, x2, y2)
+            painter.drawLine(6, 12, 18, 12)
         elif self.name == "lock":
             painter.drawRoundedRect(QRectF(5, 10, 14, 11), 2, 2)
             painter.drawArc(QRectF(8, 2, 8, 13), 0, 180 * 16)

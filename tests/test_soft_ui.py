@@ -36,16 +36,22 @@ class SoftUITests(unittest.TestCase):
         self.window.deleteLater()
         self.app.processEvents()
 
+    def sidebar_button(self, name):
+        return next(button for button in self.window.sidebar.buttons
+                    if button.accessibleName() == name)
+
     def test_sidebar_buttons_and_existing_shortcuts_keep_selection_in_sync(self):
-        self.assertTrue(self.window.sidebar.buttons[0].isChecked())
-        self.window.sidebar.buttons[1].click()
+        generate = self.sidebar_button("Generate QR")
+        information = self.sidebar_button("Information")
+        self.assertTrue(generate.isChecked())
+        information.click()
         self.assertIs(self.window.tabs.currentWidget(), self.window.information_panel)
-        self.assertTrue(self.window.sidebar.buttons[1].isChecked())
+        self.assertTrue(information.isChecked())
         self.window.information_panel.back_button.click()
-        self.assertTrue(self.window.sidebar.buttons[0].isChecked())
+        self.assertTrue(generate.isChecked())
         self.window.show_information()
-        self.assertTrue(self.window.sidebar.buttons[1].isChecked())
-        self.window.sidebar.buttons[0].click()
+        self.assertTrue(information.isChecked())
+        generate.click()
         self.assertIs(self.window.tabs.currentWidget(), self.window.generation_scroll)
         self.service.generate_qr.assert_not_called()
 
@@ -58,8 +64,8 @@ class SoftUITests(unittest.TestCase):
         self.app.processEvents()
         self.assertTrue(self.window.sidebar.compact)
         self.assertEqual(self.window.sidebar.width(), 72)
-        self.assertTrue(self.window.sidebar.buttons[1].isChecked())
-        self.assertEqual(self.window.sidebar.buttons[0].accessibleName(), "Generate QR")
+        self.assertTrue(self.sidebar_button("Information").isChecked())
+        self.assertEqual(self.sidebar_button("Generate QR").accessibleName(), "Generate QR")
         self.window.sidebar.collapse_button.click()
         self.app.processEvents()
         self.assertFalse(self.window.sidebar.compact)
@@ -75,14 +81,14 @@ class SoftUITests(unittest.TestCase):
         self.assertTrue(self.window.sidebar.compact)
         self.assertEqual(self.panel.splitter.orientation(), Qt.Vertical)
         self.assertEqual(self.window.generation_scroll.horizontalScrollBar().maximum(), 0)
-        self.window.sidebar.buttons[1].click()
+        self.sidebar_button("Information").click()
         self.app.processEvents()
         info = self.window.information_panel
         for control in (info.back_button, info.section_selector):
             point = control.mapTo(self.window, QPoint(control.width() // 2, control.height() // 2))
             self.assertTrue(self.window.rect().contains(point))
         info.back_button.click()
-        self.assertTrue(self.window.sidebar.buttons[0].isChecked())
+        self.assertTrue(self.sidebar_button("Generate QR").isChecked())
         self.service.generate_qr.assert_not_called()
 
     def test_input_rules_link_preserves_draft_and_submitted_result(self):

@@ -1,4 +1,4 @@
-"""Two-page navigation with a compact mode and no page ownership."""
+"""Page navigation with a compact mode and no page ownership."""
 
 from PyQt5.QtCore import QSize, Qt, pyqtSignal
 from PyQt5.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
@@ -6,12 +6,21 @@ from PyQt5.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QSizePoli
 from .icons import line_icon
 
 
+PAGES = (
+    ("Generate QR", "qr", "navGenerate"),
+    ("Information", "info", "navInformation"),
+    ("Mask Analysis", "mask", "navMask"),
+    ("Read QR", "read", "navRead"),
+)
+
+
 class Sidebar(QFrame):
     page_requested = pyqtSignal(int)
     collapse_requested = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, pages=PAGES):
         super().__init__(parent)
+        self.pages = tuple(pages)
         self.setObjectName("appSidebar")
         self.compact = None
         layout = QVBoxLayout(self)
@@ -51,9 +60,9 @@ class Sidebar(QFrame):
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.buttons = []
-        for index, (text, icon_name) in enumerate((("Generate QR", "qr"), ("Information", "info"))):
+        for index, (text, icon_name, object_name) in enumerate(self.pages):
             button = QToolButton()
-            button.setObjectName("navGenerate" if index == 0 else "navInformation")
+            button.setObjectName(object_name)
             button.setProperty("nav", True)
             button.setText(text)
             button.setAccessibleName(text)
