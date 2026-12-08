@@ -55,21 +55,17 @@ class SoftUITests(unittest.TestCase):
         self.assertIs(self.window.tabs.currentWidget(), self.window.generation_scroll)
         self.service.generate_qr.assert_not_called()
 
-    def test_manual_collapse_preserves_current_page_and_request(self):
-        from PyQt5.QtTest import QTest
+    def test_resizing_preserves_full_navigation_and_submitted_result(self):
         self.panel.text_input.setPlainText("known")
         self.panel.generate_button.click()
         result = self.panel.last_result
         self.window.show_information()
-        self.window.sidebar.collapse_button.click()
-        QTest.qWait(260)
-        self.assertTrue(self.window.sidebar.compact)
-        self.assertEqual(self.window.sidebar.width(), 72)
-        self.assertTrue(self.sidebar_button("Information").isChecked())
-        self.assertEqual(self.sidebar_button("Generate QR").accessibleName(), "Generate QR")
-        self.window.sidebar.collapse_button.click()
-        QTest.qWait(260)
-        self.assertFalse(self.window.sidebar.compact)
+        for width in (560, 1240, 700):
+            self.window.resize(width, 520)
+            self.app.processEvents()
+            self.assertEqual(self.window.sidebar.width(), 216)
+            self.assertTrue(self.window.sidebar.brand_text.isVisible())
+            self.assertTrue(self.sidebar_button("Information").isChecked())
         self.assertIs(self.panel.last_result, result)
         self.window.show_generation()
         self.assertTrue(self.panel.save_button.isEnabled())
@@ -77,9 +73,9 @@ class SoftUITests(unittest.TestCase):
 
     def test_narrow_window_reflows_both_pages_and_keeps_navigation_usable(self):
         from PyQt5.QtCore import QPoint, Qt
-        self.window.resize(480, 520)
+        self.window.resize(560, 520)
         self.app.processEvents()
-        self.assertTrue(self.window.sidebar.compact)
+        self.assertEqual(self.window.sidebar.width(), 216)
         self.assertEqual(self.panel.splitter.orientation(), Qt.Vertical)
         self.assertEqual(self.window.generation_scroll.horizontalScrollBar().maximum(), 0)
         self.sidebar_button("Information").click()

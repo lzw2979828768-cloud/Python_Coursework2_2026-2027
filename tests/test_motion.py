@@ -79,41 +79,25 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(self.window.tabs.currentIndex(), 2)
         self.service.generate_qr.assert_not_called()
 
-    def test_sidebar_reversal_finishes_at_latest_width_without_changing_page(self):
-        from PyQt5.QtTest import QTest
-        self.window.show_read()
-        self.window.toggle_navigation()
-        QTest.qWait(75)
-        self.assertGreater(self.window.sidebar.width(), 72)
-        self.assertLess(self.window.sidebar.width(), 216)
-        self.window.toggle_navigation()
-        QTest.qWait(280)
-        self.assertEqual(self.window.sidebar.width(), 216)
-        self.assertFalse(self.window.sidebar.compact)
-        self.assertEqual(self.window.tabs.currentIndex(), 1)
-        self.assertTrue(self.window.sidebar.brand_text.isVisible())
-
     def test_reduced_motion_interrupts_every_transition_and_keeps_actions_live(self):
         from PyQt5.QtTest import QTest
         self.window.show_read()
         QTest.qWait(30)
-        self.window.toggle_navigation()
         self.app.setProperty("reducedMotion", True)
         self.assertFalse(self.window.tabs.overlay.isVisible())
-        self.assertEqual(self.window.sidebar.width(), 72)
+        self.assertEqual(self.window.sidebar.width(), 216)
         self.window.show_information()
         self.assertFalse(self.window.tabs.overlay.isVisible())
-        self.window.toggle_navigation()
         self.assertEqual(self.window.sidebar.width(), 216)
         self.assertEqual(self.window.tabs.currentIndex(), 2)
 
     def test_resize_and_close_cancel_pending_frames(self):
         from PyQt5.QtTest import QTest
         self.window.show_information()
-        self.window.resize(480, 400)
+        self.window.resize(560, 400)
         self.app.processEvents()
         self.assertFalse(self.window.tabs.overlay.isVisible())
-        self.assertEqual(self.window.sidebar.width(), 72)
+        self.assertEqual(self.window.sidebar.width(), 216)
         self.window.show_generation()
         self.window.close()
         QTest.qWait(820)

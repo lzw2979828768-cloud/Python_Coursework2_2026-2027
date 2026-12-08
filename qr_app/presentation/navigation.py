@@ -1,4 +1,4 @@
-"""Page navigation with a compact mode and no page ownership."""
+"""Fixed-width page navigation with no page ownership."""
 
 # AI-assisted motion adaptation from the user's PCL recording, December 2026.
 
@@ -146,19 +146,12 @@ PAGES = (
 
 class Sidebar(QFrame):
     page_requested = pyqtSignal(int)
-    collapse_requested = pyqtSignal()
 
     def __init__(self, parent=None, *, pages=PAGES):
         super().__init__(parent)
         self.pages = tuple(pages)
         self.setObjectName("appSidebar")
-        self.compact = None
-        self._width_animation = QVariantAnimation(self)
-        self._width_animation.setDuration(220)
-        self._width_animation.setEasingCurve(QEasingCurve.OutCubic)
-        self._width_animation.valueChanged.connect(lambda value: self.setFixedWidth(round(value)))
-        self._width_animation.finished.connect(self._finish_width)
-        QApplication.instance().installEventFilter(self)
+        self.setFixedWidth(216)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 18, 12, 16)
         layout.setSpacing(10)
@@ -182,17 +175,9 @@ class Sidebar(QFrame):
         names.addWidget(subtitle)
         brand.addWidget(self.brand_text, stretch=1)
         layout.addLayout(brand)
-        tools = QHBoxLayout()
         self.caption = QLabel("WORKSPACE")
         self.caption.setObjectName("navigationCaption")
-        tools.addWidget(self.caption, stretch=1)
-        self.collapse_button = QToolButton()
-        self.collapse_button.setObjectName("collapseNavigation")
-        self.collapse_button.setFixedSize(32, 32)
-        self.collapse_button.setIconSize(QSize(18, 18))
-        self.collapse_button.clicked.connect(lambda: self.collapse_requested.emit())
-        tools.addWidget(self.collapse_button)
-        layout.addLayout(tools)
+        layout.addWidget(self.caption)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.buttons = []
@@ -222,60 +207,6 @@ class Sidebar(QFrame):
         self.footnote.setObjectName("sidebarFootnote")
         self.footnote.setWordWrap(True)
         layout.addWidget(self.footnote)
-        self.local_icon = QLabel()
-        self.local_icon.setPixmap(line_icon("lock").pixmap(20, 20))
-        self.local_icon.setAlignment(Qt.AlignCenter)
-        self.local_icon.setToolTip("Text is processed locally")
-        layout.addWidget(self.local_icon)
-        self.set_compact(False)
-
-    def set_compact(self, compact, *, automatic=False):
-        if compact != self.compact:
-            self.compact = compact
-            self._width_animation.stop()
-            target = 72 if compact else 216
-            animate = motion_enabled(self) and not automatic
-            # During resizing keep icon-only items so no label is squeezed.
-            self._show_expanded_text(False if animate else not compact)
-            if animate:
-                self._width_animation.setStartValue(float(self.width()))
-                self._width_animation.setEndValue(float(target))
-                self._width_animation.start()
-            else:
-                self.setFixedWidth(target)
-            self.local_icon.setVisible(compact)
-            for button in self.buttons:
-                button.setToolButtonStyle(Qt.ToolButtonIconOnly if compact or animate else Qt.ToolButtonTextBesideIcon)
-            self.collapse_button.setIcon(line_icon("right" if compact else "left"))
-            description = "Expand navigation" if compact else "Collapse navigation"
-            self.collapse_button.setToolTip(description)
-            self.collapse_button.setAccessibleName(description)
-        if automatic and self._width_animation.state() == QVariantAnimation.Running:
-            self._width_animation.stop()
-            self._finish_width()
-        self.collapse_button.setVisible(not automatic)
-
-    def _show_expanded_text(self, visible):
-        for widget in (self.brand_text, self.caption, self.badge, self.footnote):
-            widget.setVisible(visible)
-        for button in self.buttons:
-            button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if visible else Qt.ToolButtonIconOnly)
-
-    def _finish_width(self):
-        self.setFixedWidth(72 if self.compact else 216)
-        self._show_expanded_text(not self.compact)
-
-    def eventFilter(self, watched, event):
-        if watched is QApplication.instance() and event.type() == QEvent.DynamicPropertyChange:
-            if event.propertyName() == b"reducedMotion" and not motion_enabled(self):
-                self._width_animation.stop()
-                self._finish_width()
-        return super().eventFilter(watched, event)
-
-    def hideEvent(self, event):
-        self._width_animation.stop()
-        self._finish_width()
-        super().hideEvent(event)
 
     def set_current(self, index):
         if 0 <= index < len(self.buttons):

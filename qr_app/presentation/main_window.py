@@ -19,9 +19,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("QR Generator")
         self.resize(1240, 820)
-        self.setMinimumSize(480, 400)
+        self.setMinimumSize(560, 400)
         self.setStyleSheet(application_stylesheet())
-        self._sidebar_user_compact = False
         # The panel decides which optional pages exist; the sidebar and the tab
         # order are built from that single answer so their indexes always agree.
         self.generation_panel = GenerationPanel(service=service, show_mask_analysis=False)
@@ -92,7 +91,6 @@ class MainWindow(QMainWindow):
         content.addWidget(self.tabs)
         layout.addWidget(self.workspace, stretch=1)
         self.sidebar.page_requested.connect(self.tabs.setCurrentIndex)
-        self.sidebar.collapse_requested.connect(self.toggle_navigation)
         self.tabs.currentChanged.connect(self.sidebar.set_current)
         self.sidebar.set_current(0)
         self.information_panel.back_to_generate.connect(self.show_generation)
@@ -101,26 +99,20 @@ class MainWindow(QMainWindow):
         self._information_shortcut = QShortcut(QKeySequence(Qt.Key_F1), self)
         self._information_shortcut.activated.connect(self.show_information)
         self.setCentralWidget(shell)
-        self._update_sidebar_mode()
+        self._update_header_note()
 
     def _refresh_analysis(self):
         panel = self.generation_panel
         self.mask_panel.update_result(panel.submitted_request, panel.last_result,
                                       stale=not panel._draft_matches())
 
-    def toggle_navigation(self):
-        self._sidebar_user_compact = not self._sidebar_user_compact
-        self._update_sidebar_mode()
-
-    def _update_sidebar_mode(self):
-        automatic = self.width() < 1000
-        self.sidebar.set_compact(automatic or self._sidebar_user_compact, automatic=automatic)
+    def _update_header_note(self):
         self.header_note.setVisible(self.width() >= 620)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if hasattr(self, "sidebar"):
-            self._update_sidebar_mode()
+            self._update_header_note()
 
     def show_information(self):
         self.tabs.setCurrentWidget(self.information_panel)

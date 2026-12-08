@@ -38,9 +38,6 @@ QToolButton[nav="true"] { background: transparent; border: 1px solid transparent
 QToolButton[nav="true"]:hover { background: $hover; }
 QToolButton[nav="true"]:checked { color: $action; background: $selection; font-weight: 600; }
 QToolButton[nav="true"]:focus { border: 2px solid $focus; }
-QToolButton#collapseNavigation { background: transparent; border: 1px solid transparent; border-radius: 9px; }
-QToolButton#collapseNavigation:hover { background: $hover; }
-QToolButton#collapseNavigation:focus { border: 2px solid $focus; }
 QLabel#pageTitle { font-size: 24px; font-weight: 600; color: $text; }
 QLabel#sectionTitle { font-size: 16px; font-weight: 600; }
 QLabel#subtitle, QLabel#privacyNote, QLabel#fieldHint { color: $secondary; }

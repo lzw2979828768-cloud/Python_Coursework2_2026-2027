@@ -37,7 +37,7 @@ def main(argv=None):
     window = MainWindow(service=QRService(version_selector=select_version, mask_selector=select_mask))
     if not args.offscreen:
         available = app.primaryScreen().availableGeometry()
-        window.resize(max(480, min(window.width(), available.width() - 40)),
+        window.resize(max(window.minimumWidth(), min(window.width(), available.width() - 40)),
                       max(400, min(window.height(), available.height() - 80)))
     if args.text is not None:
         window.generation_panel.text_input.setPlainText(args.text)

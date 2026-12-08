@@ -54,8 +54,6 @@ def main():
         (2800, lambda: QTest.mouseClick(buttons[0], Qt.LeftButton)),
         (3800, lambda: QTest.mouseClick(buttons[2], Qt.LeftButton)),
         (3880, lambda: QTest.mouseClick(buttons[1], Qt.LeftButton)),
-        (4600, window.toggle_navigation),
-        (5150, window.toggle_navigation),
         (5700, lambda: QTest.mouseClick(buttons[0], Qt.LeftButton)),
     ]
     timings, captures, images = [], [], []
