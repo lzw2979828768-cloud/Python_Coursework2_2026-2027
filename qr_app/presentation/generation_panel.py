@@ -154,7 +154,7 @@ class GenerationPanel(QWidget):
             row = QHBoxLayout(row_widget)
             row.setContentsMargins(0, 0, 0, 0)
             label = _label(title, name="fieldLabel")
-            label.setFixedWidth(48)
+            label.setMinimumWidth(54)
             label.setBuddy(combo)
             combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             combo.setMinimumContentsLength(6)

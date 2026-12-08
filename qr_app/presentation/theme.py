@@ -21,7 +21,7 @@ TOKENS = MappingProxyType({
 def application_stylesheet():
     return Template("""
 QMainWindow, QWidget#appShell { background: $page; }
-QWidget { color: $text; font-family: "Microsoft YaHei UI"; font-size: 13px; }
+QWidget { color: $text; font-family: "Segoe UI", "Microsoft YaHei UI"; font-size: 14px; }
 QLabel { background: transparent; border: none; }
 QFrame#appHeader { background: $action; border: none; }
 QLabel#appTitle { color: white; font-size: 20px; font-weight: 600; }
@@ -34,7 +34,7 @@ QLabel#brandMark { color: white; background: $action; border-radius: 12px; font-
 QLabel#brandTitle { color: $text; font-size: 13px; font-weight: 600; }
 QLabel#brandSubtitle, QLabel#navigationCaption, QLabel#sidebarFootnote { color: $secondary; font-size: 12px; }
 QLabel#sidebarBadge { color: $secondary; background: $hover; border-radius: 10px; padding: 7px; font-size: 12px; }
-QToolButton[nav="true"] { background: transparent; border: 1px solid transparent; border-radius: 10px; text-align: left; padding: 0 10px; font-weight: 500; }
+QToolButton[nav="true"] { background: transparent; border: 1px solid transparent; border-radius: 10px; text-align: left; padding: 0 10px; font-weight: 400; }
 QToolButton[nav="true"]:hover { background: $hover; }
 QToolButton[nav="true"]:checked { color: $action; background: $selection; font-weight: 600; }
 QToolButton[nav="true"]:focus { border: 2px solid $focus; }
@@ -42,7 +42,7 @@ QToolButton#collapseNavigation { background: transparent; border: 1px solid tran
 QToolButton#collapseNavigation:hover { background: $hover; }
 QToolButton#collapseNavigation:focus { border: 2px solid $focus; }
 QLabel#pageTitle { font-size: 24px; font-weight: 600; color: $text; }
-QLabel#sectionTitle { font-size: 17px; font-weight: 600; }
+QLabel#sectionTitle { font-size: 16px; font-weight: 600; }
 QLabel#subtitle, QLabel#privacyNote, QLabel#fieldHint { color: $secondary; }
 QLabel#privacyNote, QLabel#resultDetails, QLabel#exportStatus { font-size: 12px; }
 QLabel#modeBadge { color: $action; background: $selection; border-radius: 10px; padding: 7px 10px; font-size: 12px; }
@@ -71,7 +71,7 @@ QScrollBar::handle:horizontal:hover { background: #A8AEB7; }
 QScrollBar::handle:horizontal:pressed { background: $secondary; }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; border: none; background: transparent; }
 QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }
-QPushButton { min-height: 30px; background: $surface; color: $action; border: 1px solid $input_border; border-radius: ${radius_control}px; padding: 5px 14px; font-weight: 500; }
+QPushButton { min-height: 30px; background: $surface; color: $action; border: 1px solid $input_border; border-radius: ${radius_control}px; padding: 5px 14px; font-weight: 400; }
 QPushButton:hover { background: $hover; }
 QPushButton:pressed { background: #D9E5FB; }
 QPushButton:focus { border: 2px solid $focus; }
@@ -118,7 +118,7 @@ QToolTip { background: $surface; color: $text; border: 1px solid $border; paddin
 
 def information_stylesheet():
     return Template("""
-body { color: $text; font-family: 'Microsoft YaHei UI'; font-size: 13px; }
+body { color: $text; font-family: 'Segoe UI', 'Microsoft YaHei UI'; font-size: 14px; }
 h2 { color: $text; font-size: 19px; font-weight: 600; margin-top: 24px; margin-bottom: 12px; }
 p, li { margin-top: 8px; margin-bottom: 8px; }
 th { background-color: $subtle; color: $text; }

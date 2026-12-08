@@ -27,7 +27,7 @@ def main(argv=None):
     QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
     app = QApplication([sys.argv[0]])
     app.setApplicationName("QR Generator")
-    app.setFont(QFont("Microsoft YaHei UI", 10))
+    app.setFont(QFont("Segoe UI", 10))
     app.setProperty("reducedMotion", args.reduced_motion)
     from .main_window import MainWindow
     from ..service import QRService

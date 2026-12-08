@@ -1,0 +1,17 @@
+{
+  "platform": "windows",
+  "dpr": 2.0,
+  "minimum": [
+    480,
+    400
+  ],
+  "horizontal_scroll": 0,
+  "font": "Segoe UI",
+  "body_pixels": 14,
+  "popup_mask_heights": [
+    34,
+    138,
+    256,
+    0
+  ]
+}

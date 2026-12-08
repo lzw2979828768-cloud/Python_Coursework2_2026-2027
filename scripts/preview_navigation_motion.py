@@ -50,19 +50,19 @@ def main():
     actions = [
         (400, lambda: QTest.mouseMove(buttons[1], buttons[1].rect().center())),
         (800, lambda: QTest.mouseClick(buttons[1], Qt.LeftButton)),
-        (1450, lambda: QTest.mouseClick(buttons[2], Qt.LeftButton)),
-        (2100, lambda: QTest.mouseClick(buttons[0], Qt.LeftButton)),
-        (2700, lambda: QTest.mouseClick(buttons[2], Qt.LeftButton)),
-        (2780, lambda: QTest.mouseClick(buttons[1], Qt.LeftButton)),
-        (3400, window.toggle_navigation),
-        (3950, window.toggle_navigation),
-        (4500, lambda: QTest.mouseClick(buttons[0], Qt.LeftButton)),
+        (1800, lambda: QTest.mouseClick(buttons[2], Qt.LeftButton)),
+        (2800, lambda: QTest.mouseClick(buttons[0], Qt.LeftButton)),
+        (3800, lambda: QTest.mouseClick(buttons[2], Qt.LeftButton)),
+        (3880, lambda: QTest.mouseClick(buttons[1], Qt.LeftButton)),
+        (4600, window.toggle_navigation),
+        (5150, window.toggle_navigation),
+        (5700, lambda: QTest.mouseClick(buttons[0], Qt.LeftButton)),
     ]
     timings, captures, images = [], [], []
     clock = QElapsedTimer()
     clock.start()
     try:
-        for frame in range(125):
+        for frame in range(165):
             QTest.qWait(max(1, round(frame * 1000 / 24 - clock.elapsed())))
             while actions and clock.elapsed() >= actions[0][0]:
                 scheduled, action = actions.pop(0)

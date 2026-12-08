@@ -2,7 +2,20 @@
 
 2026-12-08，AI 辅助实现。视觉参考为用户提供的 `pcl2按钮交互演示.mp4`，未复制 PCL 源码，也未将用户原视频加入仓库。
 
-## 运行与效果
+## 2026-12-08 第二轮调整
+
+根据用户反馈重新逐帧查看原视频，改为按真实内容区域错峰入场，而非整页一起移动。
+
+- 总过渡由 280 ms 放缓为 760 ms：旧页先用 180 ms 淡出，标题先进入，主卡片随后按位置依次进入（间隔 60 ms，延迟上限 180 ms）；每组入场约 360 ms。
+- 每组从下方 24 逻辑像素处进入，OutBack 缓动带约 2 像素的轻微越过目标后回落；透明度单独渐变，不闪烁、不大幅果冻变形。这里只是根据录屏适配的参数，不是 PCL 官方数值。
+- 所有共享下拉框增加 190 ms 圆角展开。根据屏幕位置向下或向上展开；原生模型、选项和滚动保持。方向键、点击、Esc 和关闭窗口不等待动画，减少动效模式直接完整展示。Windows 内置 Combo 动画仅在调用 showPopup 时暂时关闭并立即恢复，避免两套动画相互竞争，不改系统配置。
+- 英文主字体改为 Segoe UI，中文回退 Microsoft YaHei UI；正文 14 px、辅助文字 12 px、卡片标题 16 px、页面标题 24 px。普通导航和次按钮使用常规字重，标题及主要动作保留较重字重。排版层级通过字号、留白和字重建立，不引入装饰字体。
+
+[新版动画 MP4](validation/pcl_refinement_20261208/demo.mp4) · [顺序帧](validation/pcl_refinement_20261208/sequence.png) · [字体与说明页](validation/pcl_refinement_20261208/information.png)
+
+验证：268 项全量回归通过；增加两个下拉测试并修复 Windows 原生动画冲突后，动效与版本入口共 19 项通过。记录见[全量](validation/pcl_refinement_20261208/regression.txt)和[最后专项](validation/pcl_refinement_20261208/final_popup_tests.txt)。Windows DPR 1.0 录制页面序列，DPR 2.0 检查字体、真实下拉展开和最小窗口。原生展开的中间 mask 高度为 34、138、256，结束后清除 mask；键盘/取消/重开/减少动效测试通过。环境记录：[100%](validation/pcl_refinement_20261208/native_100.json)、[200%](validation/pcl_refinement_20261208/native_200.json)。完整手机扫码与课程验收范围不因此改变。
+
+## 第一轮运行与效果（历史）
 
 正常使用 `启动项目.bat` 或 `python main_gui.py`，动效默认开启。
 

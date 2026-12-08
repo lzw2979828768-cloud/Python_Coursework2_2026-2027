@@ -43,7 +43,7 @@ class MotionTests(unittest.TestCase):
             self.window.sidebar.buttons[index].click()
             self.assertEqual(self.window.tabs.currentIndex(), index)
             QTest.qWait(35)
-        QTest.qWait(330)
+        QTest.qWait(820)
         self.assertFalse(self.window.tabs.overlay.isVisible())
         self.assertIsNone(self.window.tabs.overlay.old)
         self.assertIsNone(self.window.tabs.overlay.new)
@@ -75,7 +75,7 @@ class MotionTests(unittest.TestCase):
         self.app.processEvents()
         self.assertEqual(self.window.information_panel.section_selector.currentData(), "privacy")
         self.assertGreater(self.window.information_panel.browser.verticalScrollBar().value(), 0)
-        QTest.qWait(330)
+        QTest.qWait(820)
         self.assertEqual(self.window.tabs.currentIndex(), 2)
         self.service.generate_qr.assert_not_called()
 
@@ -116,10 +116,49 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(self.window.sidebar.width(), 72)
         self.window.show_generation()
         self.window.close()
-        QTest.qWait(330)
+        QTest.qWait(820)
         self.assertFalse(self.window.tabs.overlay.isVisible())
         self.assertIsNone(self.window.tabs.overlay.old)
         self.service.generate_qr.assert_not_called()
+
+    def test_popup_opening_keeps_keyboard_commit_single_and_immediate(self):
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtTest import QSignalSpy, QTest
+        self.window.show_information()
+        self.app.setProperty("reducedMotion", True)
+        self.app.setProperty("reducedMotion", False)
+        combo = self.window.information_panel.section_selector
+        changed = QSignalSpy(combo.currentIndexChanged)
+        combo.showPopup()
+        self.assertFalse(combo._popup.mask().isEmpty())
+        self.assertLess(combo._popup.mask().boundingRect().height(), combo._popup.height())
+        QTest.keyClick(combo.view(), Qt.Key_Down)
+        QTest.keyClick(combo.view(), Qt.Key_Return)
+        self.assertEqual(combo.currentData(), "reading")
+        self.assertEqual(len(changed), 1)
+        self.assertFalse(combo._popup.isVisible())
+        self.assertTrue(combo._popup.mask().isEmpty())
+        self.service.generate_qr.assert_not_called()
+
+    def test_popup_cancel_reopen_and_reduced_motion_leave_no_clip(self):
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtTest import QTest
+        self.window.show_information()
+        combo = self.window.information_panel.section_selector
+        combo.showPopup()
+        QTest.qWait(40)
+        QTest.keyClick(combo.view(), Qt.Key_Escape)
+        self.assertEqual(combo.currentData(), "start")
+        combo.showPopup()
+        self.app.setProperty("reducedMotion", True)
+        self.assertTrue(combo._popup.mask().isEmpty())
+        self.assertTrue(combo._popup.isVisible())
+        combo.hidePopup()
+        combo.showPopup()
+        self.assertTrue(combo._popup.mask().isEmpty())
+        self.window.close()
+        QTest.qWait(230)
+        self.assertFalse(combo._popup.isVisible())
 
 
 if __name__ == "__main__":
