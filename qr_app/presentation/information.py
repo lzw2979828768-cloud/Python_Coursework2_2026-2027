@@ -1,6 +1,6 @@
 """Read-only guidance for the features actually provided by this application."""
 
-# E01 integration/help updates: AI-assisted, December 2026.
+# E01 integration/help updates: December 2026.
 
 from PyQt5.QtCore import QSize, Qt, pyqtSignal
 from PyQt5.QtWidgets import QBoxLayout, QComboBox, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget

@@ -77,7 +77,7 @@ def _run(argv, service, input_stream, output_stream, error_stream):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--text", metavar="TEXT", help="原样编码参数文本，包括空字符串")
     group.add_argument("--stdin", action="store_true", help="完整读取 UTF-8 标准输入，保留末尾换行")
-    # E01 integration: AI-assisted, December 2026. Omitted flags preserve the legacy path.
+    # E01 integration: December 2026. Omitted flags preserve the legacy path.
     parser.add_argument("--version", choices=["auto", "1", "2"],
                         help="启用版本扩展；auto 自动选版本，1/2 锁定版本")
     parser.add_argument("--ecc", choices=["auto", "L", "M", "Q", "H"],

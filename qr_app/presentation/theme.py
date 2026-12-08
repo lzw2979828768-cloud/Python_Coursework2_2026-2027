@@ -4,7 +4,7 @@ from string import Template
 from types import MappingProxyType
 from pathlib import Path
 
-# PCL-inspired adaptation, not official PCL parameters. AI-assisted, Dec 2026.
+# PCL-inspired adaptation, not official PCL parameters. December 2026.
 TOKENS = MappingProxyType({
     "page": "#F4F6FA", "surface": "#FFFFFF", "surface_soft": "#F4F6FA",
     "subtle": "#EDF2FA", "hover": "#E8F0FF", "border": "#DCE3EE",

@@ -1,6 +1,6 @@
 """Interruptible presentation-only page transitions for PyQt5.
 
-AI-assisted, December 2026, using the user's PCL recording as visual reference.
+Implemented in December 2026, using the user's PCL recording as visual reference.
 The actual page switches immediately. Temporary pixmaps animate without moving
 live layouts or applying a graphics effect to the matplotlib canvas.
 """

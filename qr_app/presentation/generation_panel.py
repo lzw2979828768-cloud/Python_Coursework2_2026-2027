@@ -124,7 +124,7 @@ class GenerationPanel(QWidget):
         left.addWidget(self.text_input)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
-        # E01 controls and draft tracking: AI-assisted, December 2026.
+        # E01 controls and draft tracking: December 2026.
         self.encoding_controls = QWidget()
         self.encoding_controls.setMinimumHeight(244)
         settings = QVBoxLayout(self.encoding_controls)

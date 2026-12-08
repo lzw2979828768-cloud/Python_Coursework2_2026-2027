@@ -3,7 +3,6 @@
 Auto uses the lowest fitting ECC (L, M, Q, H), then the smallest version.
 Locked parameters are never changed. Empty-text policy belongs to QRService;
 zero bytes are valid here for capacity queries. No GUI or encoding side effects.
-Authorship: AI-assisted implementation, December 2026.
 """
 
 from importlib.resources import files

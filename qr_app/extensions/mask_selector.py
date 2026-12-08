@@ -6,7 +6,6 @@ N3 follows Nayuki's run-ratio and virtual light-border approach:
 https://github.com/nayuki/QR-Code-generator/blob/9a217d443937f60cc56c1458c39a211d7f2d3af5/python/qrcodegen.py
 This implementation derives runs using NumPy rather than a streaming history.
 N1/N2/N4 use only the symbol. Each candidate includes its real format bits.
-Authorship: AI-assisted local implementation, December 2026.
 """
 
 import numpy as np

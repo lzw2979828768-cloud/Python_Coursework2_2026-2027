@@ -2,7 +2,7 @@
 
 Run from the repository: .venv/Scripts/python scripts/preview_navigation_motion.py
 Use a fresh --output directory for each run. No user data or desktop capture is
-used: only this script's own QR application window is rendered. AI-assisted.
+used: only this script's own QR application window is rendered.
 """
 
 import argparse

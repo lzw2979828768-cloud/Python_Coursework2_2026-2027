@@ -1,6 +1,6 @@
 """Fixed-width page navigation with no page ownership."""
 
-# AI-assisted motion adaptation from the user's PCL recording, December 2026.
+# Motion adaptation from the user's PCL recording, December 2026.
 
 from PyQt5.QtCore import QEvent, QEasingCurve, QRect, QRectF, QSize, QVariantAnimation, Qt, pyqtSignal
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPen

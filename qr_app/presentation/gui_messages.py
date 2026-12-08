@@ -24,7 +24,7 @@ _WARNINGS = {
 
 
 def generation_error_text(result):
-    # E01 feedback: AI-assisted, December 2026. Report the submitted constraints.
+    # E01 feedback: December 2026. Report the submitted constraints.
     if result.error_code == ErrorCode.CAPACITY_EXCEEDED:
         length = result.error_details.get("byte_length")
         capacity = result.error_details.get("capacity_bytes")

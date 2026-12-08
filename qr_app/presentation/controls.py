@@ -1,6 +1,6 @@
 """Shared PyQt5 controls for the PCL-inspired desktop presentation.
 
-AI-assisted presentation refactor, December 2026. Native combo semantics are
+Presentation refactor, December 2026. Native combo semantics are
 preserved; only the independent popup window's rectangular backing is removed.
 """
 

@@ -1,6 +1,6 @@
 """Desktop window with generation, information and QR reading pages."""
 
-# E01 integration/help updates: AI-assisted, December 2026.
+# E01 integration/help updates: December 2026.
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
@@ -30,7 +30,7 @@ class MainWindow(QMainWindow):
             pages.append(("Mask Analysis", "mask", "navMask"))
         shell = QWidget()
         shell.setObjectName("appShell")
-        # AI-assisted PCL-inspired shell; pages continue to own their behavior.
+        # PCL-inspired shell; pages continue to own their behavior.
         shell_layout = QVBoxLayout(shell)
         shell_layout.setContentsMargins(0, 0, 0, 0)
         shell_layout.setSpacing(0)

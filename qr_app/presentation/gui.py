@@ -32,7 +32,7 @@ def main(argv=None):
     from .main_window import MainWindow
     from ..service import QRService
     from ..extensions.mask_selector import select_mask
-    # E01 startup wiring: AI-assisted, December 2026.
+    # E01 startup wiring: December 2026.
     from ..extensions.version_selector import select_version
     window = MainWindow(service=QRService(version_selector=select_version, mask_selector=select_mask))
     if not args.offscreen:

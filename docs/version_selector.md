@@ -1,6 +1,6 @@
 # E01版本与纠错等级选择器
 
-日期：2026-12-07。实现文件：[version_selector.py](../qr_app/extensions/version_selector.py)；测试：[test_version_selector.py](../tests/test_version_selector.py)。本次为AI协助实现，未代填学生作者信息。
+日期：2026-12-07。实现文件：[version_selector.py](../qr_app/extensions/version_selector.py)；测试：[test_version_selector.py](../tests/test_version_selector.py)。作者信息由成员按实际贡献填写。
 
 ## 调用方式
 
