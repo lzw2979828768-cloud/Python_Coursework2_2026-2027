@@ -32,22 +32,8 @@ def apply_fixed_mask_zero(
     read-only final matrix without quiet zone, and an empty score mapping.
     Wrong types raise TypeError; layout/plan inconsistencies raise ValueError.
     """
-    if not isinstance(layout, MatrixLayout):
-        raise TypeError("layout must be a MatrixLayout")
-    if not isinstance(plan, EncodingPlan):
-        raise TypeError("plan must be an EncodingPlan")
-    if layout.version != plan.version or layout.modules.shape != (plan.matrix_size,) * 2:
-        raise ValueError("Layout version and dimensions must match the plan")
-    expected_data_modules = 8 * plan.total_codewords + plan.remainder_bits
-    if int(np.count_nonzero(~layout.reserved_mask)) != expected_data_modules:
-        raise ValueError("Layout data-module count must match the plan")
-
-    size = plan.matrix_size
-    copies = _format_positions(size)
-    if any(not layout.reserved_mask[row, col] for positions in copies for row, col in positions):
-        raise ValueError("Both format-information copies must be reserved")
-    if not layout.reserved_mask[size - 8, 8] or layout.modules[size - 8, 8] != 1:
-        raise ValueError("The fixed dark module must be reserved and black")
+    validate_mask_layout(layout, plan)
+    copies = _format_positions(plan.matrix_size)
 
     matrix = layout.modules.copy()
     rows, cols = np.indices(matrix.shape)
@@ -81,3 +67,23 @@ def apply_fixed_mask_zero(
             PayloadType.MATRIX, selection.final_matrix,
         )
     return selection
+
+
+def validate_mask_layout(layout: MatrixLayout, plan: EncodingPlan) -> None:
+    """Shared geometry checks for fixed and selectable masks."""
+    if not isinstance(layout, MatrixLayout):
+        raise TypeError("layout must be a MatrixLayout")
+    if not isinstance(plan, EncodingPlan):
+        raise TypeError("plan must be an EncodingPlan")
+    if layout.version != plan.version or layout.modules.shape != (plan.matrix_size,) * 2:
+        raise ValueError("Layout version and dimensions must match the plan")
+    expected_data_modules = 8 * plan.total_codewords + plan.remainder_bits
+    if int(np.count_nonzero(~layout.reserved_mask)) != expected_data_modules:
+        raise ValueError("Layout data-module count must match the plan")
+
+    size = plan.matrix_size
+    copies = _format_positions(size)
+    if any(not layout.reserved_mask[row, col] for positions in copies for row, col in positions):
+        raise ValueError("Both format-information copies must be reserved")
+    if not layout.reserved_mask[size - 8, 8] or layout.modules[size - 8, 8] != 1:
+        raise ValueError("The fixed dark module must be reserved and black")

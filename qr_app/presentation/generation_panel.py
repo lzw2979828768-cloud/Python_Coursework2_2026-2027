@@ -1,4 +1,4 @@
-"""Baseline text submission, result state and the caller-owned Qt canvas."""
+"""Text submission, mask selection, result state and the caller-owned Qt canvas."""
 
 from enum import StrEnum
 import json
@@ -6,7 +6,7 @@ import logging
 
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import (
-    QApplication, QBoxLayout, QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QSizePolicy,
+    QApplication, QAbstractItemView, QBoxLayout, QComboBox, QHeaderView, QTableWidget, QTableWidgetItem, QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QSizePolicy,
     QSplitter, QStackedWidget, QVBoxLayout, QWidget,
 )
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
@@ -50,10 +50,14 @@ class GenerationPanel(QWidget):
 
     CAPACITY_BYTES = 17
     information_requested = pyqtSignal(str)
+    analysis_changed = pyqtSignal()
 
-    def __init__(self, service=None, parent=None):
+    def __init__(self, service=None, parent=None, *, show_mask_analysis=True):
         super().__init__(parent)
+        self.show_mask_analysis = show_mask_analysis
         self.service = service if service is not None else QRService()
+        capabilities = getattr(self.service, "capabilities", frozenset())
+        self.has_mask_selection = isinstance(capabilities, (set, frozenset)) and "mask_selection" in capabilities
         self.submitted_request = None
         self.last_result = None
         self.last_saved_artifact = None
@@ -76,13 +80,18 @@ class GenerationPanel(QWidget):
         heading = QVBoxLayout()
         heading.setSpacing(8)
         self.header_row = QBoxLayout(QBoxLayout.LeftToRight)
-        self.header_row.addWidget(_label("Generate QR", name="pageTitle"), stretch=1)
-        mode_badge = _label("Baseline   ·   V1 / L / Mask 0", name="modeBadge")
+        title = "Mask Analysis" if self.has_mask_selection and show_mask_analysis else "Generate QR"
+        self.header_row.addWidget(_label(title, name="pageTitle"), stretch=1)
+        badge = "V1 / L · Eight masks" if self.has_mask_selection else "Baseline   ·   V1 / L / Mask 0"
+        mode_badge = _label(badge, name="modeBadge")
         mode_badge.setWordWrap(False)
         mode_badge.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.header_row.addWidget(mode_badge)
         heading.addLayout(self.header_row)
-        heading.addWidget(_label("Create and save a QR code from a short message or URL.", name="subtitle"))
+        subtitle = ("Compare eight masks, inspect penalty scores and choose Auto or a manual mask."
+                    if self.has_mask_selection and show_mask_analysis
+                    else "Create and save a QR code from a short message or URL.")
+        heading.addWidget(_label(subtitle, name="subtitle"))
         outer.addLayout(heading)
 
         splitter = QSplitter(Qt.Horizontal)
@@ -108,6 +117,18 @@ class GenerationPanel(QWidget):
         left.addWidget(self.text_input)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
+        self.mask_combo = QComboBox()
+        self.mask_combo.setAccessibleName("QR mask selection")
+        self.mask_combo.addItem("Auto · lowest penalty", "auto")
+        for mask in range(8):
+            self.mask_combo.addItem(f"Mask {mask}", mask)
+        self.mask_combo.addItem("Baseline · Mask 0", "baseline")
+        mask_label = _label("Mask", name="fieldLabel")
+        mask_label.setBuddy(self.mask_combo)
+        left.addWidget(mask_label)
+        left.addWidget(self.mask_combo)
+        mask_label.setVisible(self.has_mask_selection and show_mask_analysis)
+        self.mask_combo.setVisible(self.has_mask_selection and show_mask_analysis)
         buttons = QHBoxLayout()
         self.generate_button = JellyButton("Generate", primary=True)
         self.generate_button.setObjectName("generateButton")
@@ -169,6 +190,20 @@ class GenerationPanel(QWidget):
         self.details_label = _label("No request submitted.", name="resultDetails")
         self.details_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         right.addWidget(self.details_label)
+        self.scores_table = QTableWidget(0, 6)
+        self.scores_table.setAccessibleName("Penalty scores for all eight masks")
+        self.scores_table.setHorizontalHeaderLabels(["Mask", "N1", "N2", "N3", "N4", "Total"])
+        self.scores_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.scores_table.verticalHeader().hide()
+        self.scores_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.scores_table.setSelectionMode(QAbstractItemView.NoSelection)
+        self.scores_table.setFocusPolicy(Qt.NoFocus)
+        self.scores_table.setFixedHeight(266)
+        self.scores_table.hide()
+        right.addWidget(self.scores_table)
+        self.balance_label = _label(name="maskBalance")
+        self.balance_label.hide()
+        right.addWidget(self.balance_label)
         self.warning_label = _label(name="resultWarnings")
         _tone(self.warning_label, "warning")
         self.warning_label.hide()
@@ -185,6 +220,7 @@ class GenerationPanel(QWidget):
         outer.addWidget(_label("Processed locally. Saving a PNG stores its encoded content. "
                                "Check links before opening them.", name="privacyNote"))
 
+        self.mask_combo.currentIndexChanged.connect(self._input_changed)
         self.text_input.textChanged.connect(self._input_changed)
         self.generate_button.clicked.connect(self.generate)
         self.clear_button.clicked.connect(self.clear_input)
@@ -233,11 +269,21 @@ class GenerationPanel(QWidget):
         for button, available in enabled.items():
             button.setEnabled(available)
         self.text_input.setReadOnly(locked)
+        self.mask_combo.setEnabled(not locked)
         if not locked:
             previous = self._focus_before_busy
             self._focus_before_busy = None
             if previous is not None and previous.isEnabled() and self.isVisible() and self.hasFocus():
                 previous.setFocus(Qt.OtherFocusReason)
+
+    def _mask_settings(self):
+        choice = self.mask_combo.currentData() if self.has_mask_selection else "baseline"
+        return ("baseline", 0) if choice == "baseline" else ("extended", choice)
+
+    def _draft_matches(self):
+        request = self.submitted_request
+        return (request is not None and request.text == self.input_text()
+                and (request.mode, request.mask_id) == self._mask_settings())
 
     def _input_changed(self):
         text = self.input_text()
@@ -256,17 +302,19 @@ class GenerationPanel(QWidget):
             self.byte_hint.setText(hint)
             _tone(self.byte_hint, "error" if length > self.CAPACITY_BYTES else "muted")
         if not self.busy:
-            if self.last_result is not None and self.submitted_request.text == text:
+            if self.last_result is not None and self._draft_matches():
                 self._show_result_status()
             elif self.submitted_request is not None:
                 self.state = GenerationState.EDITING
-                self._status("Input changed. The result below belongs to the previous submission. "
+                self._status("Input or mask changed. The result below belongs to the previous submission. "
                              "Click Generate to update it.", "Not updated", "warning")
             else:
                 self.state = GenerationState.EDITING if text else GenerationState.EMPTY
                 self._status("Click Generate to submit this text." if text else "Enter text to get started.",
                              "Editing" if text else "Ready")
         self._update_controls()
+
+        self.analysis_changed.emit()
 
     def _clear_image(self, message):
         self.axes.clear()
@@ -301,6 +349,30 @@ class GenerationPanel(QWidget):
         log_labels = {"not_enabled": "not recorded", "written": "recorded",
                       "already_recorded": "already recorded", "failed": "could not be recorded"}
         lines.append(f"Usage log: {log_labels[result.logging_status.state]}")
+        if result.penalty_scores and self.show_mask_analysis:
+            lines.append(f"Selected mask penalty: {result.penalty_scores[result.mask_id].total} (lower is better)")
+        self.scores_table.setRowCount(len(result.penalty_scores))
+        for row, (mask, score) in enumerate(result.penalty_scores.items()):
+            values = (f"{mask} *" if mask == result.mask_id else str(mask),
+                      score.n1, score.n2, score.n3, score.n4, score.total)
+            for col, value in enumerate(values):
+                item = QTableWidgetItem(str(value))
+                item.setTextAlignment(Qt.AlignCenter)
+                font = item.font()
+                font.setBold(mask == result.mask_id)
+                item.setFont(font)
+                self.scores_table.setItem(row, col, item)
+            self.scores_table.setRowHeight(row, 28)
+        self.scores_table.setVisible(bool(result.penalty_scores) and self.show_mask_analysis)
+        show_balance = bool(result.penalty_scores) and self.show_mask_analysis and result.matrix is not None
+        self.balance_label.setVisible(show_balance)
+        if show_balance:
+            dark = int(result.matrix.sum())
+            total = result.matrix.size
+            self.balance_label.setText(
+                f"Selected mask: {dark}/{total} dark modules ({100 * dark / total:.2f}%).\n"
+                "N4 adds 10 points for each full 5 percentage points away from 50%. "
+                "Between 45% and 55% (exclusive), N4 is 0. The quiet zone is excluded.")
         self.details_label.setText("\n".join(lines))
         warnings = generation_warning_texts(result)
         self.warning_label.setText("\n".join(warnings))
@@ -309,7 +381,8 @@ class GenerationPanel(QWidget):
     def generate(self):
         if self.busy or self.saving:
             return None
-        request = QRRequest(text=self.input_text(), source=Source.GUI)
+        mode, mask_id = self._mask_settings()
+        request = QRRequest(text=self.input_text(), source=Source.GUI, mode=mode, mask_id=mask_id)
         self.submitted_request = request
         self.last_result = None
         self.last_saved_artifact = None
@@ -318,6 +391,8 @@ class GenerationPanel(QWidget):
         self.state = GenerationState.GENERATING
         self.export_label.clear()
         self.warning_label.hide()
+        self.scores_table.hide()
+        self.balance_label.hide()
         self.details_label.setText(f"Request ID: {request.request_id}")
         self._clear_image("Generating QR...")
         self._status("Generating from the submitted text...", "Generating")
@@ -351,8 +426,9 @@ class GenerationPanel(QWidget):
         finally:
             self.busy = False
             self._update_controls()
+            self.analysis_changed.emit()
             # An injected service may have changed the draft during its call.
-            if self.input_text() != request.text:
+            if not self._draft_matches():
                 self._input_changed()
 
     def clear_input(self):

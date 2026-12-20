@@ -6,13 +6,14 @@ import sys
 from ..errors import ArtifactSaveError, ErrorCode, QRContractError
 from ..models import QRRequest, Source
 from ..service import QRService
+from ..extensions.mask_selector import select_mask
 from .trace_export import quoted, render_report, render_summary, save_report
 
 
 class _Parser(argparse.ArgumentParser):
     def __init__(self, output, error):
         super().__init__(prog="main_cli.py", allow_abbrev=False,
-            description="生成 baseline V1/L/Mask0 QR 矩阵，严格使用 ISO-8859-1。",
+            description="生成 V1/L QR 矩阵，支持八掩码评分，严格使用 ISO-8859-1。",
             epilog="省略 --text/--stdin 时显示输入菜单。多行输入用单独一行 :end 结束。"
                    "不自动保存使用日志；步骤报告包含输入全文和可逆编码数据。")
         self._output, self._error = output, error
@@ -75,6 +76,8 @@ def _run(argv, service, input_stream, output_stream, error_stream):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--text", metavar="TEXT", help="原样编码参数文本，包括空字符串")
     group.add_argument("--stdin", action="store_true", help="完整读取 UTF-8 标准输入，保留末尾换行")
+    parser.add_argument("--mask", choices=["auto", *map(str, range(8))],
+                        help="启用完整掩码扩展；auto 自动选择，0..7 手动选择。省略保留基础 Mask0")
     parser.add_argument("--show-steps", action="store_true", help="在终端显示完整真实步骤")
     parser.add_argument("--steps-out", metavar="PATH", help="导出 UTF-8 步骤报告；父目录必须已存在")
     parser.add_argument("--overwrite", action="store_true", help="允许替换 --steps-out 指定的已有报告")
@@ -94,9 +97,11 @@ def _run(argv, service, input_stream, output_stream, error_stream):
         if text is None:
             return code
 
-    request = QRRequest(text=text, source=Source.CLI)
+    mask_id = 0 if args.mask is None else ("auto" if args.mask == "auto" else int(args.mask))
+    request = QRRequest(text=text, source=Source.CLI,
+                        mode="baseline" if args.mask is None else "extended", mask_id=mask_id)
     try:
-        result = (QRService() if service is None else service).generate_qr(request)
+        result = (QRService(mask_selector=select_mask) if service is None else service).generate_qr(request)
     except QRContractError:
         error_stream.write("INVALID_REQUEST: CLI 请求不符合公共契约，请联系维护者。\n")
         return 4

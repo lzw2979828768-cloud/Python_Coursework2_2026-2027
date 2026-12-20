@@ -53,6 +53,11 @@ def render_summary(request: QRRequest, result: QRResult) -> str:
         f"Trace steps: {len(result.trace_steps)}",
         f"Logging: {result.logging_status.state}",
     ]
+    if result.penalty_scores:
+        lines.append("Mask  N1  N2  N3  N4  Total")
+        for mask, score in result.penalty_scores.items():
+            marker = " *" if mask == result.mask_id else ""
+            lines.append(f"{mask}  {score.n1}  {score.n2}  {score.n3}  {score.n4}  {score.total}{marker}")
     for warning in result.warnings:
         lines.append(f"Warning: {warning}")
     if not result.generation_success:
