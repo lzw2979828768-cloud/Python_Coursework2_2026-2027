@@ -33,7 +33,7 @@ class CLITests(unittest.TestCase):
     def test_help_and_bad_arguments_never_generate(self):
         for args, expected in [(["--help"], 0), (["--unknown"], 2),
                 (["--text", "a", "--stdin"], 2), (["--text"], 2),
-                (["--overwrite"], 2), (["--version", "2"], 2), (["--tex", "a"], 2)]:
+                (["--overwrite"], 2), (["--version", "3"], 2), (["--tex", "a"], 2)]:
             with self.subTest(args=args):
                 code, output, errors, service = self.invoke(args)
                 self.assertEqual(code, expected)

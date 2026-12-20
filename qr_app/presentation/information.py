@@ -1,13 +1,17 @@
 """Read-only guidance for the features actually provided by this application."""
 
-from PyQt5.QtCore import QEvent, QSize, Qt, pyqtSignal
-from PyQt5.QtWidgets import QBoxLayout, QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QPushButton, QTextBrowser, QVBoxLayout, QWidget
+# E01 integration/help updates: December 2026.
+
+from PyQt5.QtCore import QSize, Qt, pyqtSignal
+from PyQt5.QtWidgets import QBoxLayout, QComboBox, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
 from .theme import TOKENS, information_stylesheet
+from .controls import RoundedComboBox
 
 
 SECTIONS = (
     ("start", "Quick start"),
+    ("reading", "Reading a QR image"),
     ("model", "How information is represented"),
     ("input", "Input rules and capacity"),
     ("integrity", "Data integrity and error handling"),
@@ -18,19 +22,51 @@ SECTIONS = (
 _CONTENT = r"""
 <h2 id="start"><a name="start"></a>Quick start</h2>
 <p>This application creates a basic black-and-white QR code locally. The current
-settings are <b>Version 1, error correction Level L and Byte mode</b>.
+extended settings support <b>Versions 1 and 2, error correction L/M/Q/H and Byte mode</b> when enabled.
+Auto chooses the lowest fitting ECC (L, M, Q, H), then the smallest version.
+Manual version and ECC choices stay fixed. Baseline remains V1/L/Mask 0.
 Baseline uses Mask 0. With mask selection enabled, Auto evaluates all eight masks
 and chooses the lowest total penalty; ties use the lowest mask number.
-The desktop uses Auto. Manual Mask 0 through Mask 7 selection is available through the CLI --mask option.</p>
+You can also select Mask 0 through Mask 7 manually.</p>
 <ol>
 <li>Open <b>Generate QR</b> and enter a short message or URL.</li>
-<li>Check the byte count, then click <b>Generate</b>.</li>
+<li>Check the byte count, version, ECC and available mask setting, then click <b>Generate</b>.</li>
 <li>Check the submitted text and result before clicking <b>Save PNG</b>.</li>
+<li>Open <b>Read QR</b> to import an existing image and read the text it contains.</li>
 </ol>
-<p>Open <b>Mask Analysis</b> to view the same submission's eight candidates, with N1 (same-colour runs), N2 (same-colour 2 × 2 blocks),
+<p>The mask table shows N1 (same-colour runs), N2 (same-colour 2 × 2 blocks),
 N3 (finder-like run ratios, including light borders), N4 (dark/light balance), and their total. Lower is better.
-The recommended candidate has a green border and RECOMMENDED label; USED marks the actual selection. The summary explains the lowest score and tie-breaking rule. This page has no separate input or generation action.</p>
-<p>Typing, changing the mask, clearing input, saving, and switching pages do not submit a new generation request.</p>
+An asterisk marks the selected mask. Manual selection also shows all eight scores.</p>
+<p>Typing, changing version, ECC, mode or mask, clearing input, saving, and switching pages do not submit a new generation request.</p>
+
+<h2 id="reading"><a name="reading"></a>Reading a QR image</h2>
+<p><b>Read QR</b> imports an existing image, locates a QR code inside it and displays
+the text that the code contains. The image is decoded locally: nothing is uploaded,
+the image file itself is never modified, and a decoded link is never opened automatically.</p>
+<ol>
+<li>Open <b>Read QR</b> and click <b>Choose image…</b>, or drop a PNG, JPG or BMP file
+onto the image area.</li>
+<li>The image appears with its detected corners outlined, and the decoded content is
+shown as plain, selectable text.</li>
+<li>Use <b>Copy text</b> to place the content on the clipboard, or <b>Clear</b> to remove
+the image and the content.</li>
+</ol>
+<table width="100%" cellspacing="0" cellpadding="7" border="1">
+<tr><th align="left">Result</th><th align="left">Meaning</th></tr>
+<tr><td>Read</td><td>A QR code was found and decoded. The file name, image size,
+character and byte counts and the error correction level are listed; when several
+codes are present, the first one is displayed.</td></tr>
+<tr><td>No QR</td><td>The file is an image, but no QR code was detected in it.
+A sharper, straight-on and uncropped picture usually helps.</td></tr>
+<tr><td>Error</td><td>The file could not be opened as an image, or the bundled reader
+component is missing from this installation.</td></tr>
+</table>
+<p>Reading is separate from generating. An imported image is never re-encoded, and the
+Read QR page does not change the text or the saved PNG on Generate QR. The reader also
+searches rotated and inverted images, but heavy blur, glare or a cropped border can still
+prevent a match.</p>
+<p><b>A decoded QR code is not trustworthy by itself.</b> Anyone can print a code that
+points anywhere, so inspect a link and its domain before opening it.</p>
 
 <h2 id="model"><a name="model"></a>How information is represented</h2>
 <p><b>Text → bytes → bits → error correction → matrix → image</b></p>
@@ -41,17 +77,19 @@ Each supported character occupies one byte.</td></tr>
 <tr><td>Byte-mode bitstream</td><td>A 0100 mode indicator, an 8-bit byte count,
 and the text bytes are followed by terminator and padding bits/codewords.</td></tr>
 <tr><td>Data and correction</td><td>V1/L contains 19 data codewords and 7 Reed–Solomon
-error correction codewords: 26 bytes, or 208 bits, in total.</td></tr>
-<tr><td>Matrix and format</td><td>The bits are placed in a 21 × 21 matrix around
+error correction codewords: 26 bytes, or 208 bits, in total. Other ECC levels allocate
+these codewords differently. V2 has 44 total codewords plus 7 remainder bits.
+All supported V1/V2 combinations use one correction block.</td></tr>
+<tr><td>Matrix and format</td><td>The bits are placed in a 21 × 21 (V1) or 25 × 25 (V2) matrix around
 the reserved patterns. The selected mask (Mask 0 in baseline) is applied to the data area; BCH-protected format
-information records the error correction level and mask. V1 has no alignment pattern.</td></tr>
+information records the error correction level and mask. V1 has no alignment pattern; V2 adds one at row/column 18 (zero-based).</td></tr>
 <tr><td>Image</td><td>0 is white and 1 is black. The image keeps square modules
 and a white quiet zone of at least four modules on every side.</td></tr>
 </table>
 
 <h2 id="input"><a name="input"></a>Input rules and capacity</h2>
 <ul>
-<li><b>At most 17 bytes</b> fit in this application's fixed V1/L Byte-mode text payload.</li>
+<li>Baseline V1/L fits <b>at most 17 bytes</b>. Extended capacity depends on version and ECC; see below.</li>
 <li>ASCII and Latin-1 characters such as ¡ and ñ are supported. Chinese text,
 emoji and other unsupported characters are rejected; they are not silently replaced.</li>
 <li>The application does not trim spaces or truncate a long input. Supported spaces,
@@ -60,6 +98,14 @@ tabs and non-breaking spaces are preserved. GUI paragraph breaks are submitted a
 with a warning, because a scanner may display it inconspicuously.</li>
 <li>The live byte hint is guidance; the generation service performs the final check.</li>
 </ul>
+<table width="100%" cellspacing="0" cellpadding="7" border="1">
+<tr><th>Version</th><th>L</th><th>M</th><th>Q</th><th>H</th></tr>
+<tr><td>V1</td><td>17</td><td>14</td><td>11</td><td>7</td></tr>
+<tr><td>V2</td><td>32</td><td>26</td><td>20</td><td>14</td></tr>
+</table>
+<p>Capacities are input bytes. Higher ECC generally leaves less space for text; it is not a scanning guarantee.
+With version and ECC both Auto, 18 bytes uses V2/L. Fixed V1/L rejects 18 bytes;
+fixed H rejects 15 bytes even with version Auto. Change the controls yourself to relax a constraint.</p>
 <p><b>A line break is different from a space:</b></p>
 <table width="100%" cellspacing="0" cellpadding="7" border="1">
 <tr><th align="left">Input shown with escapes</th><th align="left">Actual hexadecimal bytes</th></tr>
@@ -70,7 +116,8 @@ with a warning, because a scanner may display it inconspicuously.</li>
 to type a backslash and n. Both examples use three bytes but encode different data.
 Automatic visual line wrapping does not insert a line-break byte. A scanner may
 display line breaks differently; its display does not redefine the encoded bytes.</p>
-<p>This build does not automatically switch to UTF-8 or a larger version when input does not fit.</p>
+<p>The application never switches to UTF-8 or overrides a manual selection.
+Only an Auto version may move from V1 to V2 when needed. Versions above 2 are not supported.</p>
 
 <h2 id="integrity"><a name="integrity"></a>Data integrity and error handling</h2>
 <ul>
@@ -103,6 +150,9 @@ URLs or check whether the destination is trustworthy.</li>
 a successfully decoded QR can still point to an unsafe site.</li>
 <li>No automatic usage-history log is enabled by default. The result shows the
 usage-log status. Explicit PNG exports contain the encoded content.</li>
+<li>An imported image is decoded locally and is not copied or uploaded. Decoded
+content is displayed as plain text, is never interpreted as HTML, and decoded
+links are not opened.</li>
 <li>Clear input only clears the draft. It does not delete PNG files already saved;
 delete those files yourself when you no longer need them.</li>
 </ul>
@@ -119,32 +169,15 @@ failure preserves the old destination and lets you retry with the current QR.</l
 white quiet zone intact; avoid cropping, blurring or stretching the image.</li>
 <li>Check the decoded content from both the screen and a saved copy with your phone.
 Small images, poor contrast or altered borders can reduce scan reliability.</li>
+<li>To confirm what a saved file contains, open it with <b>Read QR</b>; the decoded
+text should match the submitted text.</li>
 </ul>
 <p><a href="#start">Back to the quick start</a></p>
 """
 
 
-class _SectionSelector(QComboBox):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setView(QListView())
-        # The list's rounded QSS does not change the native popup window.
-        # Remove its rectangular frame/shadow and let the rounded list draw
-        # against a transparent shell; keep Qt.Popup dismissal and focus.
-        popup = self.view().window()
-        popup.setObjectName("informationPopup")
-        popup.setWindowFlags(popup.windowFlags() | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
-        popup.setAttribute(Qt.WA_TranslucentBackground, True)
-        popup.setFrameShape(QFrame.NoFrame)
-        self._popup = popup
-        popup.installEventFilter(self)
-
-    def eventFilter(self, watched, event):
-        if watched is self._popup and event.type() == QEvent.Paint:
-            # Qt's combo container paints PE_PanelMenu even with NoFrame.
-            # Suppress that square surface; the list paints its own border.
-            return True
-        return super().eventFilter(watched, event)
+# Keep the existing internal name for callers and tests.
+_SectionSelector = RoundedComboBox
 
 
 class _InformationBrowser(QTextBrowser):

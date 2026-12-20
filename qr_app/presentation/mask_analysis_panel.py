@@ -36,6 +36,8 @@ class MaskAnalysisPanel(QWidget):
         self.cards = {}
         self._columns = 0
         self.setMinimumWidth(280)
+        self.setObjectName("maskAnalysisPanel")
+        self.setAttribute(Qt.WA_StyledBackground, True)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(24, 24, 24, 24)
         outer.setSpacing(16)
@@ -44,7 +46,7 @@ class MaskAnalysisPanel(QWidget):
         self.status = label()
         outer.addWidget(self.status)
         self.summary = label("Generate a QR code in Generate QR to see its eight masks.")
-        self.summary.setStyleSheet("background: #e9f5ef; color: #164f38; padding: 16px; border-radius: 12px; font-weight: 600;")
+        self.summary.setObjectName("maskSummary")
         outer.addWidget(self.summary)
         self.grid = QGridLayout()
         self.grid.setSpacing(12)
@@ -84,8 +86,6 @@ class MaskAnalysisPanel(QWidget):
             card = QFrame()
             card.setProperty("recommended", mask == best)
             card.setObjectName("maskCandidate")
-            color = "#1c8055" if mask == best else "#dfe3e8"
-            card.setStyleSheet(f"QFrame#maskCandidate {{background: white; border: 2px solid {color}; border-radius: 12px;}}")
             layout = QVBoxLayout(card)
             title = f"Mask {mask}" + (" · RECOMMENDED" if mask == best else "")
             if mask == result.mask_id:
