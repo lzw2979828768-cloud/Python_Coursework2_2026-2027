@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-07",
+  "source_archive": "python_develop2.rar",
+  "archive_sha256": "bc0f701f389b6f31c7d638e035a86d829c761a27649ebc3fd67b21d692efd31d",
+  "mapping": "python_develop2/code/ -> repository root",
+  "files": [
+    {
+      "path": "qr_app/core/fixed_mask.py",
+      "source_sha256": "f1b9faf38aef0782f2fa8b09f509e340f97b2cada69b9a46e78c54dd444b1284",
+      "integrated_sha256": "109e17f9558d8aec1c84850e5eee17a16684ffbf38a02a0ef1995120603cd4cb",
+      "adjustment": "trim trailing blank line and normalize line endings"
+    },
+    {
+      "path": "qr_app/extensions/mask_selector.py",
+      "source_sha256": "ee60108a7477a6631add34b45b5cd892e1674526cb5b8a4f98503b8a92262bfb",
+      "integrated_sha256": "ee60108a7477a6631add34b45b5cd892e1674526cb5b8a4f98503b8a92262bfb",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/models.py",
+      "source_sha256": "05871ee2b3d8339f6c20d1c8ab1cc80ac51ac3d26f7e6c28af58951dd9bcc2d5",
+      "integrated_sha256": "05871ee2b3d8339f6c20d1c8ab1cc80ac51ac3d26f7e6c28af58951dd9bcc2d5",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/cli.py",
+      "source_sha256": "c718ce72d1dbf1d55c1798497d50d2a96699ef97b3821ae485b860514a7caf94",
+      "integrated_sha256": "c718ce72d1dbf1d55c1798497d50d2a96699ef97b3821ae485b860514a7caf94",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/generation_panel.py",
+      "source_sha256": "26e9ffaf8abf5127a3c3bea379618c4956ddf68961c3b6c76079aa2cab1f43fa",
+      "integrated_sha256": "26e9ffaf8abf5127a3c3bea379618c4956ddf68961c3b6c76079aa2cab1f43fa",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/gui.py",
+      "source_sha256": "d019d776ace26bf2ba5142e8b14602f041af5971e10ef080ad51c8bd8deb3acb",
+      "integrated_sha256": "d019d776ace26bf2ba5142e8b14602f041af5971e10ef080ad51c8bd8deb3acb",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/icons.py",
+      "source_sha256": "a358ef2ed7476a349e5d1abad96ae4e95bc5038f686fc882570d3fabdd7e6d86",
+      "integrated_sha256": "a358ef2ed7476a349e5d1abad96ae4e95bc5038f686fc882570d3fabdd7e6d86",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/information.py",
+      "source_sha256": "d86ef9c73aceaa44ec35afee45165b14e3a1fb24e4b71a3d965e99a13cad059d",
+      "integrated_sha256": "d86ef9c73aceaa44ec35afee45165b14e3a1fb24e4b71a3d965e99a13cad059d",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/main_window.py",
+      "source_sha256": "9ece1095dab716f4b2e468698b49302d64a5cbaefee1961a4522f1d38379b728",
+      "integrated_sha256": "9ece1095dab716f4b2e468698b49302d64a5cbaefee1961a4522f1d38379b728",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/mask_analysis_panel.py",
+      "source_sha256": "b7862300a5725532913612b6d8b5e53775d6dce0f98c6584618aa5b7120a8009",
+      "integrated_sha256": "b7862300a5725532913612b6d8b5e53775d6dce0f98c6584618aa5b7120a8009",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/navigation.py",
+      "source_sha256": "8b5a89b11480629580187d3a1e689429540c5d427857c2882f185e1255712fa8",
+      "integrated_sha256": "8b5a89b11480629580187d3a1e689429540c5d427857c2882f185e1255712fa8",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/read_panel.py",
+      "source_sha256": "e1f4dd0015a239b49e2a5efcd383e1f22ddb9f8867e04d19ab262eb147b30a47",
+      "integrated_sha256": "e1f4dd0015a239b49e2a5efcd383e1f22ddb9f8867e04d19ab262eb147b30a47",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/theme.py",
+      "source_sha256": "ef915b64bedca23ee9aadbd35af6405511e82fb8130559d88ab0fc247f95f283",
+      "integrated_sha256": "ef915b64bedca23ee9aadbd35af6405511e82fb8130559d88ab0fc247f95f283",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/presentation/trace_export.py",
+      "source_sha256": "46fa87af8fd15f04bb59809248e978fe5d04aea9efbd4846cd49045ecc5eee88",
+      "integrated_sha256": "46fa87af8fd15f04bb59809248e978fe5d04aea9efbd4846cd49045ecc5eee88",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/reading.py",
+      "source_sha256": "51f139041ec85efce6e829ee4d8cbad12b91159003336448691381548fd57fcd",
+      "integrated_sha256": "51f139041ec85efce6e829ee4d8cbad12b91159003336448691381548fd57fcd",
+      "adjustment": null
+    },
+    {
+      "path": "qr_app/service.py",
+      "source_sha256": "210d12e27824ff45758961a17bd4d4bf1420975bb568ee38e641f8b0b454c2f9",
+      "integrated_sha256": "210d12e27824ff45758961a17bd4d4bf1420975bb568ee38e641f8b0b454c2f9",
+      "adjustment": null
+    },
+    {
+      "path": "requirements-gui-lock.txt",
+      "source_sha256": "1d5ef63a4e19cded072db0c54e6a9cf882b0386500983369a331535ad350cf0e",
+      "integrated_sha256": "1d5ef63a4e19cded072db0c54e6a9cf882b0386500983369a331535ad350cf0e",
+      "adjustment": null
+    },
+    {
+      "path": "requirements-gui.txt",
+      "source_sha256": "770bbfc0b213195aefa73254d6f5f06537153c80f032d1b867f044d04d7010b0",
+      "integrated_sha256": "770bbfc0b213195aefa73254d6f5f06537153c80f032d1b867f044d04d7010b0",
+      "adjustment": null
+    },
+    {
+      "path": "tests/test_mask_integration.py",
+      "source_sha256": "df06c5639d66bbbfba5bb5bd03fff97549f40fb2fa58abb4889ccbc8a0141700",
+      "integrated_sha256": "df06c5639d66bbbfba5bb5bd03fff97549f40fb2fa58abb4889ccbc8a0141700",
+      "adjustment": null
+    },
+    {
+      "path": "tests/test_mask_selector.py",
+      "source_sha256": "bc72be848dc17f7221e303beff922b15abe83a4674cf9e4b497de3acd65489d4",
+      "integrated_sha256": "bc72be848dc17f7221e303beff922b15abe83a4674cf9e4b497de3acd65489d4",
+      "adjustment": null
+    },
+    {
+      "path": "tests/test_reading.py",
+      "source_sha256": "96cbdf64e0ed61d74183895d14c6acf48b9af8d4647973ee17cc8e8b29ce58ee",
+      "integrated_sha256": "96cbdf64e0ed61d74183895d14c6acf48b9af8d4647973ee17cc8e8b29ce58ee",
+      "adjustment": null
+    },
+    {
+      "path": "tests/test_soft_ui.py",
+      "source_sha256": "659ec431ab77494bb1d1e84a906e8fca64d37efa47476770937fe4693fb88bf1",
+      "integrated_sha256": "659ec431ab77494bb1d1e84a906e8fca64d37efa47476770937fe4693fb88bf1",
+      "adjustment": null
+    }
+  ],
+  "tests": {
+    "run": 239,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "python": "3.13.9"
+  },
+  "checks": {
+    "gui_offscreen": "passed",
+    "pip_check": "passed"
+  },
+  "limitations": [
+    "No phone or teaching-lab validation",
+    "No GitLab CI run",
+    "E04 planned, not implemented"
+  ]
+}

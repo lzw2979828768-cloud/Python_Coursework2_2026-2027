@@ -1,6 +1,33 @@
 # QR Generator（CLI 与桌面应用）
 
-扩展2已接入：桌面版默认比较八种掩码，自动选最低总罚分；Mask Analysis只读展示同一次生成的候选、评分和推荐理由。完整使用方式及验证范围见[扩展2说明](扩展2_使用与实现说明.md)。本次验证为Python 3.13.3，文中旧有3.13.9记录属于历史基线。
+## 2026-12-08 导航交互动画
+
+导航悬停/选中颜色渐变已实现，左侧栏目现固定展开，已移除手动及自动收缩。第二轮将页面改为较慢的分组错峰入场与轻微回弹，补充下拉列表展开动画，并优化 Segoe UI 字体层级；连续点击会响应最新目标。保留 PyQt5、四个栏目及原有业务行为，`--reduced-motion` 可关闭这些动画。详见[动效演示与验证](docs/pcl_motion.md)。
+
+## 2026-12-07 PCL2 风格界面
+
+桌面界面采用蓝色顶栏、白色卡片、浅蓝选中导航和统一圆角下拉框，继续使用 PyQt5。现有四个栏目及业务功能保持不变。使用 `启动项目.bat` 启动；本次范围、截图与验证见[界面重构记录](docs/pcl_ui.md)。
+
+## 2026-12-07 版本与纠错等级入口
+
+GUI现可选择Mode、Version和ECC，默认全自动；结果报告实际版本、等级、容量及输入字节数。更改设置会标记旧结果并禁止保存，失败清理旧图。详见[入口用法与验证](docs/version_entrypoints.md)。
+
+```powershell
+.\.venv\Scripts\python.exe main_cli.py --text "abcdefghijklmnopqr" --version auto --ecc auto
+.\.venv\Scripts\python.exe main_gui.py
+```
+
+CLI省略版本/ECC和mask参数仍为基础模式；只传mask仍使用V1/L；指定版本或ECC时，未指定的另一项和mask默认为auto。
+
+## 2026-12-07 交付集成与当前规划
+
+已接入python_develop2.rar中的扩展2（八掩码）和扩展6（二维码图片读取），本机239项测试通过。Stage 1、2已完成；当前选题为1、2、3、6，扩展1由用户负责，规格、选择器和服务集成测试已完成，GUI/CLI入口已接入。详见[当前规划](项目规划/00_阅读导航.md)和[任务1逐步开发规划](项目规划/11_任务1_版本与纠错等级开发规划.md)。任务4已退出当前规划。旧版规划保存在项目规划/历史。
+
+GUI生成默认自动选掩码；Read QR读取图片；Mask Analysis展示同一次生成的八个候选。CLI省略--mask保持Mask0，使用`--mask auto`或`--mask 0`至`--mask 7`开启选择。GUI正式窗口当前不显示手动掩码控件。
+
+新增依赖通过`.venv\Scripts\python.exe -m pip install -r requirements-gui.txt`安装；在根目录运行`main_gui.py`或双击`启动项目.bat`。图片可拖入启动脚本或通过`main_gui.py --read-image PATH`打开。
+
+[集成记录与测试证据](项目规划/12_压缩包交付集成记录.md)区分了已交付功能和待核验的课程要求。以下2026-11文档及测试数字保留为基础版本的历史记录；当前GUI自动mask行为以上述更新为准。
 
 
 这是依据 `项目规划/10_公共接口与修改权限规范.md` 契约 1.0 建立的开发骨架。
@@ -19,10 +46,10 @@ PyQt5文本输入与生成页面已实现。在项目根目录使用已准备的
 ```
 
 在窗口中输入文字 → 点击`Generate` → 查看二维码 → 点击`Save PNG`。
-字节数实时显示，当前限制为ISO-8859-1、17字节、V1/L；桌面版自动选掩码，CLI省略 --mask 时仍使用基础Mask0。编辑草稿不会自动生成；旧结果明确标记，生成失败清除旧图并禁用保存。
-桌面应用采用柔和极简主题：灰白工作区、圆角输入/预览卡片、深灰主按钮，以及可折叠的左侧导航。
+字节数与允许容量实时显示；GUI默认Auto版本/ECC和自动掩码，可手选V1/V2与L/M/Q/H；基础模式保持V1/L/Mask0、17字节。字符集仍为ISO-8859-1。编辑草稿不会自动生成；旧结果明确标记，生成失败清除旧图并禁用保存。
+桌面应用采用 PCL2 风格主题：蓝色顶栏、浅色工作区、白色圆角卡片、蓝色主按钮，以及固定展开的左侧导航。
 默认窗口可直接看到生成和保存按钮，小窗口自动上下排版并纵向滚动。71项前端相关测试通过。
-新版操作、新旧截图对比和安全切回旧版的方法见[界面改版说明](docs/soft_minimal_ui.md)。
+当前界面见[界面重构记录](docs/pcl_ui.md)；此前的灰白主题说明保留在[历史界面改版说明](docs/soft_minimal_ui.md)。
 Generate、Save PNG 和 Clear input 已加入[果冻按压与回弹](docs/jelly_buttons.md)，可通过 `--reduced-motion` 关闭。
 新版作为正式桌面界面，整合方式、旧版保留及剩余验收见[桌面版本整合说明](docs/stage2_desktop_release.md)。
 早期操作与状态说明见[正式生成页面](docs/gui_generation.md)。左侧`Information`提供说明，F1也可打开；手机扫码和机房人工验收仍待完成。
@@ -159,7 +186,7 @@ CLI 与当前 GUI 均调用这个实例方法，复用同一流程。
 | `qr_app/tracing.py` | 每请求轨迹、重复步骤检测、独立只读矩阵和嵌套载荷 |
 | `qr_app/service.py` | 参数检查 → 严格编码 → 计划 → 编码/ECC/矩阵/掩码 → 一次日志处理 |
 | `qr_app/core/` | 已实现字符转换、数据码字、RS、矩阵、BCH 格式信息与固定 Mask0 |
-| `qr_app/resources/qr_capacity_v1_v2.json` | 当前仅有 V1/L 规格，附来源和待复核状态 |
+| `qr_app/resources/qr_capacity_v1_v2.json` | V1/V2 × L/M/Q/H八组合规格，附来源与复核日期 |
 | `qr_app/extensions/` | 预留四项个人扩展位置，当前不自动导入或启用 |
 | `main_cli.py` | CLI 启动脚本，UTF-8 标准输入输出 |
 | `qr_app/presentation/` | CLI、步骤报告、matplotlib渲染、PNG保存、Qt环境和正式生成页面 |

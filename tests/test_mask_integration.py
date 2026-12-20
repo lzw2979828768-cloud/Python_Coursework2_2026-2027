@@ -42,7 +42,8 @@ class MaskGUITests(unittest.TestCase):
             self.assertIn("Generate QR", analysis.summary.text())
             panel.text_input.setPlainText("known")
             result = panel.generate()
-            window.sidebar.buttons[2].click()
+            next(button for button in window.sidebar.buttons
+                 if button.accessibleName() == "Mask Analysis").click()
             self.assertEqual(service.generate_qr.call_count, 1)
             self.assertIs(analysis.result, result)
             self.assertEqual(len(analysis.cards), 8)
