@@ -45,6 +45,16 @@ QLabel#privacyNote, QLabel#resultDetails, QLabel#exportStatus { font-size: 12px;
 QLabel#modeBadge { color: $action; background: $selection; border-radius: 10px; padding: 7px 10px; font-size: 12px; }
 QLabel#stateLabel { font-weight: 600; }
 QLabel#placeholder { color: $secondary; background: $surface_soft; border-radius: 16px; }
+QFrame#statCard { background: $surface; border: 1px solid $border; border-radius: ${radius_card}px; }
+QLabel#statValue { font-size: 24px; font-weight: 600; color: $text; }
+QLabel#statCaption, QLabel#chartCaption { color: $secondary; font-size: 11px; }
+QWidget#statsPanel { background: $surface_soft; }
+QTableWidget#recentGenerations { background: $surface; border: none; gridline-color: $subtle; font-size: 12px; }
+QTableWidget#recentGenerations::item { padding: 2px 6px; }
+QTableWidget#recentGenerations QHeaderView::section { background: $subtle; color: $secondary; border: none; padding: 6px 8px; font-size: 11px; font-weight: 600; }
+QPushButton#refreshStatsButton { background: $subtle; color: $text; font-weight: 600; }
+QPushButton#refreshStatsButton:hover { background: $hover; }
+QPushButton#refreshStatsButton:focus { border: 2px solid $focus; }
 QFrame#inputCard, QFrame#resultCard { background: $surface; border: 1px solid $border; border-radius: ${radius_card}px; }
 QWidget#readPanel { background: $surface_soft; }
 QLabel#dropZone { color: $secondary; background: $surface_soft; border: 2px dashed #D8DBE1; border-radius: 16px; padding: 12px; }

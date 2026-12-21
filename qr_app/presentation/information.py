@@ -12,6 +12,7 @@ from .controls import RoundedComboBox
 SECTIONS = (
     ("start", "Quick start"),
     ("reading", "Reading a QR image"),
+    ("statistics", "Generation history and statistics"),
     ("model", "How information is represented"),
     ("input", "Input rules and capacity"),
     ("integrity", "Data integrity and error handling"),
@@ -33,6 +34,7 @@ You can also select Mask 0 through Mask 7 manually.</p>
 <li>Check the byte count, version, ECC and available mask setting, then click <b>Generate</b>.</li>
 <li>Check the submitted text and result before clicking <b>Save PNG</b>.</li>
 <li>Open <b>Read QR</b> to import an existing image and read the text it contains.</li>
+<li>Open <b>Statistics</b> to review the local history and its charts.</li>
 </ol>
 <p>The mask table shows N1 (same-colour runs), N2 (same-colour 2 × 2 blocks),
 N3 (finder-like run ratios, including light borders), N4 (dark/light balance), and their total. Lower is better.
@@ -67,6 +69,27 @@ searches rotated and inverted images, but heavy blur, glare or a cropped border 
 prevent a match.</p>
 <p><b>A decoded QR code is not trustworthy by itself.</b> Anyone can print a code that
 points anywhere, so inspect a link and its domain before opening it.</p>
+
+<h2 id="statistics"><a name="statistics"></a>Generation history and statistics</h2>
+<p>Every desktop <b>Generate</b> attempt, successful or not, is appended to one local CSV file
+and summarized on the <b>Statistics</b> page. The file is written and read with
+<b>pandas</b>; it never leaves this computer and is never uploaded.</p>
+<table width="100%" cellspacing="0" cellpadding="7" border="1">
+<tr><th align="left">Field</th><th align="left">Stored value</th></tr>
+<tr><td>Time and request</td><td>The UTC time of the request and its unique request ID.
+A repeated request ID is not stored twice.</td></tr>
+<tr><td>Input</td><td>The submitted text, its character count and its ISO-8859-1 byte count.</td></tr>
+<tr><td>Outcome</td><td>Success or failure, the error code, version and level, the selected mask
+and the total penalty score.</td></tr>
+</table>
+<p>The Statistics page shows the number of submissions, the success rate, the average byte
+length, the most frequent mask, a bar chart of the last 14 days, the mask distribution and the
+most recent attempts. It only reads the file; <b>Refresh</b> reloads it, and the page also
+reloads whenever you open it.</p>
+<p><b>The log contains your text.</b> It is stored at
+<code>data/usage/generations.csv</code> beside the application code and is excluded from version
+control. Delete that file to clear the history; the next generation recreates it. The
+command-line interface does not write this log.</p>
 
 <h2 id="model"><a name="model"></a>How information is represented</h2>
 <p><b>Text → bytes → bits → error correction → matrix → image</b></p>
@@ -148,8 +171,12 @@ not encrypt the message, authenticate its author or prove that a destination is 
 URLs or check whether the destination is trustworthy.</li>
 <li><b>Beware of phishing.</b> Inspect a decoded link and its domain before opening it;
 a successfully decoded QR can still point to an unsafe site.</li>
-<li>No automatic usage-history log is enabled by default. The result shows the
-usage-log status. Explicit PNG exports contain the encoded content.</li>
+<li>The desktop app records each Generate attempt in
+<code>data/usage/generations.csv</code>: time, request ID, submitted text, byte count,
+settings and outcome. The file stays local and can be deleted at any time. The command-line
+interface does not write this log.</li>
+<li>Because the log contains the submitted text, treat it like the QR image itself. Explicit
+PNG exports also contain the encoded content.</li>
 <li>An imported image is decoded locally and is not copied or uploaded. Decoded
 content is displayed as plain text, is never interpreted as HTML, and decoded
 links are not opened.</li>

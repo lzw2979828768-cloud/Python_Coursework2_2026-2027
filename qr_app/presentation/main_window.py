@@ -12,10 +12,11 @@ from .information import InformationPanel
 from .navigation import Sidebar
 from .motion import AnimatedTabs
 from .read_panel import ReadPanel
+from .stats_panel import StatsPanel
 from .theme import application_stylesheet
 
 class MainWindow(QMainWindow):
-    def __init__(self, service=None):
+    def __init__(self, service=None, usage_log=None):
         super().__init__()
         self.setWindowTitle("QR Generator")
         self.resize(1240, 820)
@@ -28,6 +29,7 @@ class MainWindow(QMainWindow):
                  ("Information", "info", "navInformation")]
         if self.generation_panel.has_mask_selection:
             pages.append(("Mask Analysis", "mask", "navMask"))
+        pages.append(("Statistics", "stats", "navStatistics"))
         shell = QWidget()
         shell.setObjectName("appShell")
         # PCL-inspired shell; pages continue to own their behavior.
@@ -73,6 +75,11 @@ class MainWindow(QMainWindow):
         self.read_scroll.setFrameShape(QFrame.NoFrame)
         self.read_panel = ReadPanel()
         self.read_scroll.setWidget(self.read_panel)
+        self.stats_scroll = QScrollArea()
+        self.stats_scroll.setWidgetResizable(True)
+        self.stats_scroll.setFrameShape(QFrame.NoFrame)
+        self.stats_panel = StatsPanel(log=usage_log)
+        self.stats_scroll.setWidget(self.stats_panel)
         self.tabs.addTab(self.generation_scroll, "Generate QR")
         self.tabs.addTab(self.read_scroll, "Read QR")
         self.tabs.addTab(self.information_panel, "Information")
@@ -85,6 +92,7 @@ class MainWindow(QMainWindow):
             self.mask_scroll.setWidget(self.mask_panel)
             self.tabs.addTab(self.mask_scroll, "Mask Analysis")
             self.generation_panel.analysis_changed.connect(self._refresh_analysis)
+        self.tabs.addTab(self.stats_scroll, "Statistics")
         self.tabs.setTabToolTip(self.tabs.indexOf(self.information_panel),
                                 "Input rules, information model, privacy and safe use (F1)")
         self.tabs.tabBar().hide()
@@ -92,6 +100,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.workspace, stretch=1)
         self.sidebar.page_requested.connect(self.tabs.setCurrentIndex)
         self.tabs.currentChanged.connect(self.sidebar.set_current)
+        self.tabs.currentChanged.connect(self._page_changed)
         self.sidebar.set_current(0)
         self.information_panel.back_to_generate.connect(self.show_generation)
         self.generation_panel.information_requested.connect(self.show_information_section)
@@ -105,6 +114,13 @@ class MainWindow(QMainWindow):
         panel = self.generation_panel
         self.mask_panel.update_result(panel.submitted_request, panel.last_result,
                                       stale=not panel._draft_matches())
+
+    def _page_changed(self, index):
+        # The log is written by generation, so refresh statistics when shown.
+        if self.tabs.widget(index) is self.stats_scroll:
+            self.stats_panel.refresh()
+            # Qt may focus the page's last control and scroll it into view.
+            self.stats_scroll.verticalScrollBar().setValue(0)
 
     def _update_header_note(self):
         self.header_note.setVisible(self.width() >= 620)
@@ -136,4 +152,5 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         self.tabs.cancel_transition()
         self.generation_panel.dispose()
+        self.stats_panel.dispose()
         super().closeEvent(event)

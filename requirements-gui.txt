@@ -4,3 +4,5 @@ matplotlib==3.10.7
 PyQt5==5.15.11
 # Read QR decodes imported images locally; a wheel, no OpenCV or system DLLs.
 zxing-cpp==3.2.1
+# Statistics page: the local generation log is stored and summarised as a CSV.
+pandas==3.1.2

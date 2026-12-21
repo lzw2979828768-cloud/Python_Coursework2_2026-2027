@@ -61,6 +61,11 @@ class _LineIcon(QIconEngine):
                                    (8, 21, 3, 21), (3, 21, 3, 16)):
                 painter.drawLine(x1, y1, x2, y2)
             painter.drawLine(6, 12, 18, 12)
+        elif self.name == "stats":
+            # Baseline with three bars of different heights.
+            painter.drawLine(3, 21, 21, 21)
+            for x, height in ((6, 6), (12, 12), (18, 16)):
+                painter.drawLine(x, 21, x, 21 - height)
         elif self.name == "lock":
             painter.drawRoundedRect(QRectF(5, 10, 14, 11), 2, 2)
             painter.drawArc(QRectF(8, 2, 8, 13), 0, 180 * 16)
