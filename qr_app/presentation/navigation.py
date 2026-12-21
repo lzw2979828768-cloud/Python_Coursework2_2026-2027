@@ -141,6 +141,7 @@ PAGES = (
     ("Information", "info", "navInformation"),
     ("Mask Analysis", "mask", "navMask"),
     ("Read QR", "read", "navRead"),
+    ("Statistics", "stats", "navStatistics"),
 )
 
 
@@ -203,7 +204,7 @@ class Sidebar(QFrame):
         self.badge.setObjectName("sidebarBadge")
         self.badge.setAlignment(Qt.AlignCenter)
         layout.addWidget(self.badge)
-        self.footnote = QLabel("Local processing\nNo automatic usage history")
+        self.footnote = QLabel("Local processing\nHistory stored on this PC")
         self.footnote.setObjectName("sidebarFootnote")
         self.footnote.setWordWrap(True)
         layout.addWidget(self.footnote)
