@@ -1,4 +1,4 @@
-Task 1  |  Individual reflection notes  |  QR version and error correction level selection
+Task 1  |  Individual reflection  |  QR version and error correction level selection
 
 01  Code summary
 Student ID    [Enter eight digits]
@@ -9,9 +9,7 @@ Merge into main
 https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/commit/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e
 
 02  Design and integration
-The selector reads eight capacity settings covering versions 1 and 2 and error correction levels L, M, Q and H. It filters out combinations that conflict with manual choices, then checks version 1 before version 2 at each level, starting with L. It returns the first plan that fits. Users who need stronger error correction can lock the level.
-
-Both interfaces use QRService. In extended mode, the service passes the byte count, version, level and mode to the selector. It checks that the returned EncodingPlan respects manual choices before encoding. Baseline mode uses V1/L.
+I shared one selector between the CLI and GUI through QRService. In extended mode, it filters eight plans by the user's choices, then checks versions 1 and 2 at each level from L to H. QRService validates the first fitting EncodingPlan before encoding. Baseline mode uses V1/L.
 
 03  Usage example
 from qr_app.extensions.version_selector import select_version
@@ -22,17 +20,25 @@ V1/L holds 17 bytes. An 18-byte input selects V2/L, which holds 32 bytes.
 04  Idiomatic Python
 capacity = max(p.capacity_bytes for p in candidates)
 
-The generator expression feeds capacities directly to max() without building a temporary list or tracking a running maximum. Because the candidates already reflect the user's settings, the error reports the limit that actually applies.
+I used a generator expression to find the largest permitted capacity without building a list or tracking a maximum manually.
 
-05  Personal reflection prompts
-Choose one issue you encountered. What did you expect? What happened? How did you identify and verify the cause? What did you learn, and what would you do earlier next time?
+05  Personal reflection
 
-Cases to check
-• With H locked, 14 bytes fit and 15 fail. Why should the level stay fixed?
-• Changing a setting blocks export of the previous result. How did you verify that the saved image matched the current settings?
+Development experience
+With the version set to Auto and error correction locked at H, 14 ASCII characters produced V2/H. Adding one character raised CAPACITY_EXCEEDED. I remembered that version 2 could hold 32 bytes, so I first checked whether I had written < instead of <=.
+
+I kept the same 15 characters and changed only the correction level to Auto. The smaller V1/L worked. I rechecked the table. The 32-byte limit belonged to V2/L. Calling get_candidate_plans("auto", "H") returned capacities of 7 and 14 bytes. Since 14 had worked, the comparison was correct. The extra byte exceeded the limit for H.
+
+What I learned
+I had judged success by whether I got a QR image. A readable code could still fail the user if my selector silently lowered the correction level. I learned to check which settings the program preserved and what limit it reported on failure.
+
+What I would change
+I would first predict results one byte below, at and one byte above each capacity limit. I would also display the byte count and current limit beside the input field so users could spot an overflow before clicking Generate.
 
 06  Demonstration and tests
-Suggested screenshots: compare automatic selection for 17 and 18 ASCII characters. Label the byte count, version and level. Show the error for 15 ASCII characters with H locked.
+Boundary test with H locked
+14 bytes → V2/H
+15 bytes → CAPACITY_EXCEEDED (limit 14 bytes)
 
 Local run    21 tests passed (test_version*.py)
 
