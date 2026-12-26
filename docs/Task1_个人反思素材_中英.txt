@@ -1,0 +1,58 @@
+Task 1  |  二维码版本与纠错等级选择
+Individual reflection notes  |  QR version and error correction level selection
+
+01  代码摘要 / Code summary
+学号 / Student ID    [填写八位学号 / Enter eight digits]
+分支 / Branch        lzw
+模块 / Module        qr_app/extensions/version_selector.py
+核心函数 / Functions  select_version(), get_candidate_plans()
+合并记录 / Merge into main
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/commit/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e
+
+02  设计与集成 / Design and integration
+选择器读取版本 1、2 与 L、M、Q、H 四个纠错等级的八种容量配置。它先筛选符合手动设置的组合，再按纠错等级从 L 到 H、同等级下版本从小到大的顺序，返回第一个能容纳输入的方案。因此，全自动模式优先选择较低的纠错等级。需要更强纠错能力时，用户可锁定等级。
+
+The selector reads eight capacity settings covering versions 1 and 2 and error correction levels L, M, Q and H. It filters out combinations that conflict with manual choices, then checks version 1 before version 2 at each level, starting with L. It returns the first plan that fits. Users who need stronger error correction can lock the level.
+
+命令行和桌面界面共用 QRService。扩展模式下，服务将输入字节数、版本、纠错等级和模式传给选择器。服务检查返回的 EncodingPlan 是否保留手动选项，再交给后续编码步骤。基础模式固定使用 V1/L。
+
+Both interfaces use QRService. In extended mode, the service passes the byte count, version, level and mode to the selector. It checks that the returned EncodingPlan respects manual choices before encoding. Baseline mode uses V1/L.
+
+03  调用示例 / Usage example
+from qr_app.extensions.version_selector import select_version
+plan = select_version(18, "auto", "auto", "extended")
+
+V1/L 最多容纳 17 字节。输入 18 字节时，返回 V2/L，容量为 32 字节。
+V1/L holds 17 bytes. An 18-byte input selects V2/L, which holds 32 bytes.
+
+04  Python 惯用写法 / Idiomatic Python
+capacity = max(p.capacity_bytes for p in candidates)
+
+生成器表达式逐项提供候选容量，max() 直接求最大值，无需临时列表或手动更新最大值。这里的候选方案已经过筛选，所以报错信息能准确反映用户当前设置下的容量上限。
+
+The generator expression feeds capacities directly to max() without building a temporary list or tracking a running maximum. Because the candidates already reflect the user's settings, the error reports the limit that actually applies.
+
+05  个人反思提示 / Personal reflection prompts
+选择你亲历的一个问题，写清最初预期、实际现象、如何定位和验证、学到了什么，以及下次会提前做什么。
+Choose one issue you encountered. What did you expect? What happened? How did you identify and verify the cause? What did you learn, and what would you do earlier next time?
+
+可核对的案例 / Cases to check
+• 锁定 H 后，14 字节可以生成，15 字节超限。为什么不能自动降低纠错等级？
+  With H locked, 14 bytes fit and 15 fail. Why should the level stay fixed?
+• 更改选项后，旧预览不能直接导出。如何验证保存的图片与当前设置一致？
+  Changing a setting blocks export of the previous result. How did you verify that the saved image matched the current settings?
+
+06  演示与测试 / Demonstration and tests
+截图建议：对比 17 和 18 个 ASCII 字符的自动选择结果，标注字节数、版本和纠错等级。再展示锁定 H 后输入 15 个 ASCII 字符的报错。
+Suggested screenshots: compare automatic selection for 17 and 18 ASCII characters. Label the byte count, version and level. Show the error for 15 ASCII characters with H locked.
+
+本地复验 / Local run    21 tests passed (test_version*.py)
+
+命令行与桌面生成相同矩阵 / CLI and GUI produce the same matrix
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/blob/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e/tests/test_version_entrypoints.py#L96
+
+修改设置后禁止导出旧结果 / Changed settings block export of stale results
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/blob/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e/tests/test_version_entrypoints.py#L126
+
+超限后清除旧图并保留手动选项 / Overflow clears the old image and preserves manual choices
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/blob/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e/tests/test_version_entrypoints.py#L172
