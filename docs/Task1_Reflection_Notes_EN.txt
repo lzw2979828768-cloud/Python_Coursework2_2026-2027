@@ -1,0 +1,46 @@
+Task 1  |  Individual reflection notes  |  QR version and error correction level selection
+
+01  Code summary
+Student ID    [Enter eight digits]
+Branch        lzw
+Module        qr_app/extensions/version_selector.py
+Functions  select_version(), get_candidate_plans()
+Merge into main
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/commit/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e
+
+02  Design and integration
+The selector reads eight capacity settings covering versions 1 and 2 and error correction levels L, M, Q and H. It filters out combinations that conflict with manual choices, then checks version 1 before version 2 at each level, starting with L. It returns the first plan that fits. Users who need stronger error correction can lock the level.
+
+Both interfaces use QRService. In extended mode, the service passes the byte count, version, level and mode to the selector. It checks that the returned EncodingPlan respects manual choices before encoding. Baseline mode uses V1/L.
+
+03  Usage example
+from qr_app.extensions.version_selector import select_version
+plan = select_version(18, "auto", "auto", "extended")
+
+V1/L holds 17 bytes. An 18-byte input selects V2/L, which holds 32 bytes.
+
+04  Idiomatic Python
+capacity = max(p.capacity_bytes for p in candidates)
+
+The generator expression feeds capacities directly to max() without building a temporary list or tracking a running maximum. Because the candidates already reflect the user's settings, the error reports the limit that actually applies.
+
+05  Personal reflection prompts
+Choose one issue you encountered. What did you expect? What happened? How did you identify and verify the cause? What did you learn, and what would you do earlier next time?
+
+Cases to check
+• With H locked, 14 bytes fit and 15 fail. Why should the level stay fixed?
+• Changing a setting blocks export of the previous result. How did you verify that the saved image matched the current settings?
+
+06  Demonstration and tests
+Suggested screenshots: compare automatic selection for 17 and 18 ASCII characters. Label the byte count, version and level. Show the error for 15 ASCII characters with H locked.
+
+Local run    21 tests passed (test_version*.py)
+
+CLI and GUI produce the same matrix
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/blob/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e/tests/test_version_entrypoints.py#L96
+
+Changed settings block export of stale results
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/blob/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e/tests/test_version_entrypoints.py#L126
+
+Overflow clears the old image and preserves manual choices
+https://csgitlab.reading.ac.uk/cs2ppnu/group-01/cs2pp-cw2-group-01/-/blob/c7e09c6236a2ba407c9b1d007a1b2278eec3b00e/tests/test_version_entrypoints.py#L172
