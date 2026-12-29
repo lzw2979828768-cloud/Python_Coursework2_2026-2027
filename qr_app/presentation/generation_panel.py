@@ -19,7 +19,7 @@ from .png_dialog import save_png_dialog
 from .renderer import draw_matrix
 from .gui_messages import generation_error_text, generation_warning_texts
 from .jelly_button import JellyButton
-from .controls import RoundedComboBox
+from .controls import PreviewLabel, RoundedComboBox
 from .theme import TOKENS, tone_stylesheet
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,7 +103,7 @@ class GenerationPanel(QWidget):
         input_card.setMinimumWidth(230)
         left = QVBoxLayout(input_card)
         left.setContentsMargins(20, 20, 20, 20)
-        left.setSpacing(8 if self.has_version_selection else 16)
+        left.setSpacing(12)
         left.addWidget(_label("Your text", name="sectionTitle"))
         # Zhang Yuehan (2026-12-26): the byte counter, error hint and Input rules
         # card already explain the input constraints without a constant banner.
@@ -112,32 +112,30 @@ class GenerationPanel(QWidget):
         self.text_input.setAccessibleName("Text to encode")
         self.text_input.setPlaceholderText("Enter a short message or URL...")
         self.text_input.setMinimumHeight(96 if self.has_version_selection else 128)
-        self.text_input.setMaximumHeight(96 if self.has_version_selection else 216)
-        left.addWidget(self.text_input)
+        self.text_input.setMaximumHeight(148 if self.has_version_selection else 216)
+        self.text_input.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Ignored)
+        left.addWidget(self.text_input, stretch=1)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
         # E01 controls and draft tracking: December 2026.
         self.encoding_controls = QWidget()
-        self.encoding_controls.setMinimumHeight(216)
+        self.encoding_controls.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         settings = QVBoxLayout(self.encoding_controls)
         settings.setContentsMargins(0, 0, 0, 0)
-        settings.setSpacing(4)
+        settings.setSpacing(10)
         self.mode_combo = RoundedComboBox()
-        self.mode_combo.setPlaceholder("Choose a mode")
         self.mode_combo.setAccessibleName("QR generation mode")
         self.mode_combo.addItem("Extended", "extended")
         self.mode_combo.addItem("Baseline", "baseline")
         # Zhang Yuehan (2026-12-26): plain sentences and simple version labels.
         self.mode_combo.setToolTip("Baseline fixes V1 / L / Mask 0. Extended enables version and ECC selection.")
         self.version_combo = RoundedComboBox()
-        self.version_combo.setPlaceholder("Choose a version")
         self.version_combo.setAccessibleName("QR version")
         self.version_combo.addItem("Auto", "auto")
         self.version_combo.addItem("21 × 21", 1)
         self.version_combo.addItem("25 × 25", 2)
         self.version_combo.setToolTip("Auto chooses the smallest version that fits at the selected ECC.")
         self.ecc_combo = RoundedComboBox()
-        self.ecc_combo.setPlaceholder("Choose error correction")
         self.ecc_combo.setAccessibleName("QR error correction level")
         self.ecc_combo.addItem("Auto", "auto")
         self.ecc_combo.setToolTip("Auto tries L, M, Q, H in that order. Manual levels are never lowered.")
@@ -162,7 +160,6 @@ class GenerationPanel(QWidget):
         self.encoding_controls.setVisible(self.has_version_selection)
         left.addWidget(self.encoding_controls)
         self.mask_combo = RoundedComboBox()
-        self.mask_combo.setPlaceholder("Choose a mask")
         self.mask_combo.setAccessibleName("QR mask selection")
         self.mask_combo.addItem("Auto · lowest penalty", "auto")
         for mask in range(8):
@@ -183,13 +180,11 @@ class GenerationPanel(QWidget):
         buttons.addWidget(self.generate_button, stretch=1)
         buttons.addWidget(self.clear_button)
         left.addLayout(buttons)
-        left.addStretch(1)
         guide = QFrame()
         guide.setObjectName("inputGuide")
         guidance = QVBoxLayout(guide)
-        guidance.setContentsMargins(16, 14, 16, 14)
-        guidance.setSpacing(8)
-        guidance.addWidget(_label("Good to know", name="guideTitle"))
+        guidance.setContentsMargins(14, 12, 14, 8)
+        guidance.setSpacing(2)
         guidance.addWidget(_label("Only Generate submits your text.", name="fieldHint"))
         self.input_rules_button = QPushButton("Input rules  →")
         self.input_rules_button.setObjectName("inputRulesButton")
@@ -197,8 +192,6 @@ class GenerationPanel(QWidget):
         self.input_rules_button.clicked.connect(lambda: self.information_requested.emit("input"))
         guidance.addWidget(self.input_rules_button, alignment=Qt.AlignLeft)
         left.addWidget(guide)
-        # Zhang Yuehan (2026-12-26): keep the Good to know card consistent with
-        # Read QR, even when E01 version and ECC controls are integrated.
         splitter.addWidget(input_card)
 
         result_card = QFrame()
@@ -219,13 +212,9 @@ class GenerationPanel(QWidget):
         self.status_label = _label(name="statusLabel")
         right.addWidget(self.status_label)
         self.result_stack = QStackedWidget()
-        # Zhang Yuehan (2026-12-26): the preview fills the space between the
-        # status line and the details so the empty dashed frame never leaves a
-        # bare gap above "No request submitted.".
         self.result_stack.setMinimumHeight(260)
         self.result_stack.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.placeholder = _label("Your QR will appear here\nafter you click Generate.", name="placeholder")
-        self.placeholder.setAlignment(Qt.AlignCenter)
+        self.placeholder = PreviewLabel("Your QR code will appear here.", "qr", "emptyPreview")
         self.placeholder.setMinimumHeight(260)
         self.placeholder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.result_stack.addWidget(self.placeholder)
@@ -239,7 +228,8 @@ class GenerationPanel(QWidget):
         self.canvas.setAccessibleName("Generated QR image")
         self.result_stack.addWidget(self.canvas)
         right.addWidget(self.result_stack, stretch=1)
-        self.details_label = _label("No request submitted.", name="resultDetails")
+        self.details_label = _label(name="resultDetails")
+        self.details_label.hide()
         self.details_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         right.addWidget(self.details_label)
         self.scores_table = QTableWidget(0, 6)
@@ -264,11 +254,12 @@ class GenerationPanel(QWidget):
         self.save_button.setObjectName("saveButton")
         right.addWidget(self.save_button)
         self.export_label = _label(name="exportStatus")
+        self.export_label.hide()
         right.addWidget(self.export_label)
         splitter.addWidget(result_card)
         splitter.setStretchFactor(0, 4)
         splitter.setStretchFactor(1, 5)
-        splitter.setSizes([430, 470])
+        splitter.setSizes([390, 510])
         outer.addWidget(_label("Processed locally. Saving a PNG stores its encoded content. "
                                "Check links before opening them.", name="privacyNote"))
 
@@ -424,6 +415,7 @@ class GenerationPanel(QWidget):
             self._status("QR generated from the submitted text. Ready to save.", "Generated", "success")
 
     def _show_details(self):
+        self.details_label.show()
         result = self.last_result
         request = self.submitted_request
         # Zhang Yuehan (2026-12-26): show only parameters that help the user
@@ -479,11 +471,13 @@ class GenerationPanel(QWidget):
         self.display_error = False
         self.busy = True
         self.state = GenerationState.GENERATING
+        self.export_label.hide()
         self.export_label.clear()
         self.warning_label.hide()
         self.scores_table.hide()
         self.balance_label.hide()
-        self.details_label.setText("Preparing the QR code...")
+        self.details_label.hide()
+        self.details_label.clear()
         self._clear_image("Generating QR...")
         self._status("Generating from the submitted text...", "Generating")
         self._update_controls()
@@ -529,17 +523,20 @@ class GenerationPanel(QWidget):
         if not self.save_button.isEnabled():
             return None
         self.saving = True
+        self.export_label.hide()
         self.export_label.clear()
         self._update_controls()
         try:
             artifact = save_png_dialog(self.window(), self.figure)
             if artifact is not None:
                 self.last_saved_artifact = artifact
+                self.export_label.show()
                 self.export_label.setText(f"PNG saved: {artifact.path}")
                 _tone(self.export_label, "success")
             return artifact
         except Exception:
             _LOGGER.debug("GUI PNG action failed", exc_info=True)
+            self.export_label.show()
             self.export_label.setText("PNG could not be saved. Your QR is still available. Please try again.")
             _tone(self.export_label, "error")
             return None

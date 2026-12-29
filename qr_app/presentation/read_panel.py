@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (
 )
 
 from ..reading import ReadResult, ReadStatus, read_qr_image
+from .controls import PreviewLabel
 from .jelly_button import JellyButton
 from .theme import TOKENS, tone_stylesheet
 
@@ -117,7 +118,7 @@ class ReadPanel(QWidget):
         left.addWidget(_label("QR image", name="sectionTitle"))
         left.addWidget(_label("PNG, JPG or BMP · decoded locally, never uploaded.",
                               name="fieldHint"))
-        self.drop_zone = _label("Drop a QR image here\nor choose a file.", name="dropZone")
+        self.drop_zone = PreviewLabel("Drop a QR image here\nor choose a file.", "read", "dropZone")
         self.drop_zone.setAlignment(Qt.AlignCenter)
         self.drop_zone.setMinimumHeight(180)
         self.drop_zone.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -187,6 +188,7 @@ class ReadPanel(QWidget):
         self.copy_button.setAccessibleName("Copy the decoded content")
         right.addWidget(self.copy_button)
         self.copy_status = _label(name="exportStatus")
+        self.copy_status.hide()
         right.addWidget(self.copy_status)
         splitter.addWidget(content_card)
         splitter.setStretchFactor(0, 4)
@@ -227,6 +229,7 @@ class ReadPanel(QWidget):
             return None
         path = Path(source)
         self.busy = True
+        self.copy_status.hide()
         self.copy_status.clear()
         self._set_state(ReadState.READING)
         self._update_controls()
@@ -332,6 +335,7 @@ class ReadPanel(QWidget):
         if not content:
             return None
         QApplication.clipboard().setText(content)
+        self.copy_status.show()
         self.copy_status.setText("Copied to clipboard.")
         _tone(self.copy_status, "success")
         return content
@@ -347,6 +351,7 @@ class ReadPanel(QWidget):
         self.meta_label.clear()
         self.warning_label.clear()
         self.warning_label.hide()
+        self.copy_status.hide()
         self.copy_status.clear()
         self.drop_zone.setPixmap(QPixmap())
         self.drop_zone.setText("Drop a QR image here\nor choose a file.")

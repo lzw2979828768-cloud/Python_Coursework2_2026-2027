@@ -26,6 +26,8 @@ class _LineIcon(QIconEngine):
 
     def paint(self, painter, rect, mode, state):
         ink = TOKENS["action"] if state == QIcon.On else TOKENS["secondary"]
+        if self.name == "brand":
+            ink = TOKENS["surface"]
         if mode == QIcon.Disabled:
             ink = TOKENS["disabled"]
         painter.save()
@@ -37,7 +39,7 @@ class _LineIcon(QIconEngine):
         pen.setJoinStyle(Qt.RoundJoin)
         painter.setPen(pen)
         painter.setBrush(Qt.NoBrush)
-        if self.name == "qr":
+        if self.name in ("qr", "brand"):
             for x, y in ((3, 3), (15, 3), (3, 15)):
                 painter.drawRoundedRect(QRectF(x, y, 6, 6), 1, 1)
             painter.drawLine(15, 15, 18, 15)

@@ -290,6 +290,7 @@ class StepsPanel(QWidget):
                 last_phase = view.phase
             row = self.step_list.count()
             item = QListWidgetItem(f"    {view.index:02d}. {view.title}")
+            item.setToolTip(view.title)
             self.step_list.addItem(item)
             self._row_to_step[row] = view.index - 1
             self._step_to_row[view.index - 1] = row

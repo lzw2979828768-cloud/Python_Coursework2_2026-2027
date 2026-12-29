@@ -7,18 +7,13 @@ from pathlib import Path
 # PCL-inspired adaptation, not official PCL parameters. December 2026.
 TOKENS = MappingProxyType({
     "page": "#F4F6FA", "surface": "#FFFFFF", "surface_soft": "#F4F6FA",
-    "subtle": "#EDF2FA", "hover": "#E8F0FF", "border": "#DCE3EE",
+    "subtle": "#EDF2FA", "hover": "#F1F5FC", "border": "#DCE3EE",
     "input_border": "#8491A5", "selection": "#E8F0FF", "pressed": "#D9E5FB",
-    "text": "#26334D", "secondary": "#59677D", "disabled": "#66748A",
-    # Zhang Yuehan (2026-12-26): one blue ramp across the whole application.
-    # Navy header/watermark, theme action blue, and two pale tints only.
-    "navy_deep": "#0E1E3A", "navy_mid": "#1C3F7A",
-    "focus": "#2456B0", "action": "#2456B0", "action_hover": "#1C448F",
-    "action_pressed": "#193A78", "action_soft": "#8FB0E4",
-    "header_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:1, "
-                       "stop:0 rgba(14, 30, 58, 248), "
-                       "stop:0.55 rgba(28, 63, 122, 235), "
-                       "stop:1 rgba(36, 86, 176, 218))",
+    "text": "#26334D", "secondary": "#59677D", "disabled": "#57667C",
+    "focus": "#3567CE", "action": "#3567CE", "action_hover": "#2C58B4",
+    "action_pressed": "#214890", "action_soft": "#8FB0E4",
+    "header_gradient": "qlineargradient(x1:0, y1:0, x2:1, y2:0, "
+                       "stop:0 #2758BC, stop:1 #4083E6)",
     "mint": "#E5F4EB", "mint_ink": "#237A49", "peach": "#FFF3D9",
     "peach_ink": "#875B0A", "error": "#B83737", "error_soft": "#FCEBEC",
     "radius_control": 8, "radius_card": 14, "radius_panel": 14,
@@ -36,42 +31,45 @@ QLabel#appTitle { color: white; font-size: 20px; font-weight: 600; }
 QLabel#headerLogo { background: transparent; border: none; margin-left: 6px; }
 QFrame#appSidebar { background: $surface; border: none; border-right: 1px solid $border; }
 QFrame#workspaceSurface { background: $page; border: none; }
-QWidget#generationPanel, QWidget#informationPanel, QWidget#maskAnalysisPanel, QTabWidget::pane,
+QWidget#stepsPanel, QWidget#appearancePanel, QWidget#generationPanel, QWidget#informationPanel, QWidget#maskAnalysisPanel, QTabWidget::pane,
 QScrollArea, QWidget#qt_scrollarea_viewport { background: $surface_soft; border: none; }
-QLabel#brandMark { color: white; background: $action; border-radius: 12px; font-size: 24px; font-weight: 600; }
-QLabel#brandTitle { color: $text; font-size: 14px; font-weight: 600; }
-QLabel#brandSubtitle, QLabel#navigationCaption, QLabel#sidebarFootnote { color: $secondary; font-size: 12px; }
-QLabel#sidebarFootnote { color: white; }
-QLabel#sidebarBadge { color: $secondary; background: $hover; border-radius: 10px; padding: 7px; font-size: 12px; }
+QLabel#navigationCaption { color: $secondary; font-size: 12px; font-weight: 600; padding-left: 16px; }
+QLabel#sidebarFootnote { color: $secondary; font-size: 12px; padding-left: 16px; }
 QToolButton[nav="true"] { background: transparent; border: 1px solid transparent; border-radius: 10px; text-align: left; padding: 0 10px; font-weight: 400; }
 QToolButton[nav="true"]:hover { background: $hover; }
 QToolButton[nav="true"]:checked { color: $action; background: $selection; font-weight: 600; }
 QLabel#pageTitle { font-size: 24px; font-weight: 600; color: $text; }
-QLabel#sectionTitle { font-size: 16px; font-weight: 600; }
+QLabel#sectionTitle { color: $action_hover; font-size: 16px; font-weight: 600; }
 QLabel#stepPhase { font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 8px; }
 QLabel#stepTitle { font-size: 14px; font-weight: 400; }
 QLabel#subtitle, QLabel#privacyNote, QLabel#fieldHint { color: $secondary; }
 QLabel#privacyNote, QLabel#resultDetails, QLabel#exportStatus { font-size: 12px; }
 QLabel#modeBadge { color: $action; background: $selection; border-radius: 10px; padding: 7px 10px; font-size: 12px; }
 QLabel#stateLabel { font-weight: 600; }
-QLabel#placeholder { color: $secondary; background: $subtle; border: 2px dashed $border; border-radius: 16px; padding: 20px; }
+QLabel#placeholder, QLabel#emptyPreview { color: $secondary; background: $hover; border: 1px solid $border; border-radius: 10px; padding: 20px; }
 QFrame#statCard { background: $surface; border: 1px solid $border; border-radius: ${radius_card}px; }
 QLabel#statValue { font-size: 24px; font-weight: 600; color: $text; }
-QLabel#statCaption, QLabel#chartCaption { color: $secondary; font-size: 11px; }
+QLabel#statCaption, QLabel#chartCaption { color: $secondary; font-size: 12px; }
 QWidget#statsPanel { background: $surface_soft; }
 QTableWidget#recentGenerations { background: $surface; border: none; gridline-color: $subtle; font-size: 12px; }
 QTableWidget#recentGenerations::item { padding: 2px 6px; }
-QTableWidget#recentGenerations QHeaderView::section { background: $subtle; color: $secondary; border: none; padding: 6px 8px; font-size: 11px; font-weight: 600; }
+QTableWidget#recentGenerations QHeaderView::section { background: $subtle; color: $secondary; border: none; padding: 6px 8px; font-size: 12px; font-weight: 600; }
 QPushButton#refreshStatsButton { background: $subtle; color: $text; font-weight: 600; }
 QPushButton#refreshStatsButton:hover { background: $hover; }
 QPushButton#refreshStatsButton:focus { border: 2px solid $focus; }
 QFrame#inputCard, QFrame#resultCard { background: $surface; border: 1px solid $border; border-radius: ${radius_card}px; }
 QWidget#readPanel { background: $surface_soft; }
-QLabel#dropZone { color: $secondary; background: $surface_soft; border: 2px dashed #D8DBE1; border-radius: 16px; padding: 12px; }
+QLabel#dropZone { color: $secondary; background: $hover; border: 1px dashed $input_border; border-radius: 10px; padding: 12px; }
+QLabel#dropZone[hasImage="false"], QLabel#emptyPreview { padding: 84px 12px 12px; }
 QLabel#dropZone[hasImage="true"] { background: $surface; border-style: solid; border-color: $border; padding: 6px; }
 QLabel#dropZone[dragActive="true"] { border-color: $focus; background: $selection; }
 QPlainTextEdit#decodedText { font-family: "Consolas"; }
-QFrame#inputGuide { background: $surface_soft; border: none; border-radius: 14px; }
+QFrame#inputGuide { background: $hover; border: none; border-radius: 14px; }
+QListWidget#stepList { background: $surface; border: 1px solid $border; border-radius: 10px; padding: 4px; outline: 0; }
+QListWidget#stepList:focus { border-color: $focus; }
+QListWidget#stepList::item { padding: 5px 4px; border-radius: 8px; }
+QListWidget#stepList::item:hover:enabled { background: $hover; }
+QListWidget#stepList::item:selected { color: $action_hover; background: $selection; }
 QProgressBar#stepProgress { background: $subtle; border: none; border-radius: 3px; }
 QProgressBar#stepProgress::chunk { background: $action; border-radius: 3px; }
 QLabel#guideTitle { font-weight: 600; }
@@ -96,28 +94,25 @@ QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: t
    the same bordered white style, hover, pressed and focus feedback. Rules
    links are transparent with a light blue hover. Preset cards form their own
    blue selection group. */
-QPushButton { min-height: 30px; background: $surface; color: $action; border: 1px solid $input_border; border-radius: ${radius_control}px; padding: 5px 14px; font-weight: 400; }
-QPushButton:hover { background: $hover; }
+QPushButton { min-height: 26px; background: $surface; color: $action; border: 1px solid $input_border; border-radius: ${radius_control}px; padding: 5px 14px; font-weight: 400; }
+QPushButton:hover { border-color: $action; background: $hover; }
 QPushButton:pressed { background: $pressed; }
 QPushButton:focus { border: 2px solid $focus; }
 QMessageBox QPushButton { min-width: 44px; min-height: 22px; padding: 2px 12px; border-radius: 8px; }
 QPushButton#generateButton { background: $action; color: white; border-color: $action; font-weight: 600; }
 QPushButton#generateButton:hover { background: $action_hover; }
 QPushButton#generateButton:pressed { background: $action_pressed; }
-QPushButton#generateButton:focus { border: 2px solid $focus; }
+QPushButton#generateButton:focus { border: 2px solid $action_pressed; }
 QPushButton#saveButton, QPushButton#appearanceSave, QPushButton#stepSaveButton {
     background: $surface; color: $action; font-weight: 600; }
-/* Zhang Yuehan (2026-12-26): all six preset cards share the same pale blue
-   fill and two-line text. Only the border deepens on the active card, so the
-   interior colour and swatch never change. */
-QPushButton#presetCard { background: $selection; color: $text; border: 1px solid $border; border-radius: 10px; padding: 6px 6px; text-align: left; font-size: 14px; min-height: 52px; }
-QPushButton#presetCard:hover { background: $selection; border: 1.5px solid $action_soft; }
+QPushButton#presetCard { background: $surface_soft; color: $text; border: 1px solid $border; border-radius: 10px; padding: 6px 6px; text-align: left; font-size: 14px; min-height: 52px; }
+QPushButton#presetCard:hover { background: $hover; border: 1px solid $action_soft; }
 QPushButton#presetCard:checked { background: $selection; border: 3px solid $action; }
 QPushButton#presetCard:focus:!checked { border: 2px solid $focus; }
 QPushButton#readButton { background: $action; color: white; border-color: $action; font-weight: 600; }
 QPushButton#readButton:hover { background: $action_hover; }
 QPushButton#readButton:pressed { background: $action_pressed; }
-QPushButton#readButton:focus { border: 2px solid $focus; }
+QPushButton#readButton:focus { border: 2px solid $action_pressed; }
 QPushButton#copyButton { background: $surface; color: $action; font-weight: 600; }
 /* Zhang Yuehan (2026-12-26): link-style buttons follow the original
    transparent, borderless style with a light blue hover highlight. Clear
@@ -133,7 +128,7 @@ QPushButton:disabled, QPushButton#generateButton:disabled, QPushButton#saveButto
 QPushButton#appearanceSave:disabled, QPushButton#stepSaveButton:disabled,
 QPushButton#readButton:disabled, QPushButton#copyButton:disabled, QPushButton#clearReadButton:disabled {
     color: $disabled; background: $subtle; border-color: $border; }
-QComboBox { min-height: 28px; background: $surface; border: 1px solid $input_border; border-radius: ${radius_control}px; padding: 5px 40px 5px 12px; }
+QComboBox { min-height: 26px; background: $surface; border: 1px solid $input_border; border-radius: ${radius_control}px; padding: 5px 30px 5px 12px; }
 QComboBox:hover { border-color: $action; }
 QComboBox:disabled { color: $disabled; background: $subtle; border-color: $border; }
 QComboBox:focus { border: 2px solid $focus; }
@@ -151,7 +146,7 @@ QToolButton#infoTocButton:checked { color: $action; background: $selection; font
 QToolButton#infoTocButton:focus { border: 2px solid $focus; }
 QTextBrowser#informationContent { background: $surface; color: $text; border: 1px solid $border; border-radius: ${radius_card}px; padding: 18px; }
 QTextBrowser#informationContent:focus { border-color: $focus; }
-QLabel#maskSummary { background: $selection; color: $action; padding: 16px; border-radius: 14px; font-weight: 600; }
+QLabel#maskSummary { background: $selection; color: $action_hover; padding: 10px 16px; border-radius: 10px; font-weight: 600; }
 QFrame#presetDescription { color: $secondary; background: $surface_soft; padding: 10px 12px; border-radius: 8px; }
 QLabel#appearanceSummary, QLabel#exportStatus, QLabel#presetDetail,
 QLabel#resultWarnings, QLabel#fixAdvice { color: $secondary; font-size: 12px; }

@@ -10,8 +10,8 @@ from PIL import Image
 from PyQt5.QtCore import QRectF, Qt, pyqtSignal
 from PyQt5.QtGui import QColor, QFont, QFontMetrics, QFontMetricsF, QIcon, QPainter, QPixmap
 from PyQt5.QtWidgets import (
-    QButtonGroup, QCheckBox, QColorDialog, QFileDialog, QFrame, QGridLayout,
-    QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
+    QBoxLayout, QButtonGroup, QCheckBox, QColorDialog, QFileDialog, QFrame, QGridLayout,
+    QLabel, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
     QVBoxLayout, QWidget,
 )
 
@@ -21,7 +21,7 @@ from ..extensions.appearance import (
 )
 from ..extensions.filtering import FILTER_NAMES, FILTER_TITLES, render_filtered_figure, render_filtered_image
 from ..extensions.validation import validate_styled_png
-from .controls import PlaceholderComboBox
+from .controls import RoundedComboBox
 from .png_dialog import save_png_dialog
 from .theme import TOKENS, tone_stylesheet
 
@@ -51,7 +51,7 @@ def _fit_button_text(button: QPushButton, text: str, *, middle: bool = False):
     button._elide_middle = middle
     metrics = QFontMetrics(button.font())
     mode = Qt.ElideMiddle if middle else Qt.ElideRight
-    available = max(40, button.width() - 22)
+    available = max(40, button.width() - 34)
     button.setText(metrics.elidedText(text, mode, available))
 
 
@@ -134,23 +134,23 @@ class AppearancePanel(QWidget):
         self.status.setObjectName("maskSummary")
         outer.addWidget(self.status)
 
-        splitter = QFrame()
-        splitter.setObjectName("inputCard")
-        columns = QHBoxLayout(splitter)
-        columns.setContentsMargins(18, 18, 18, 18)
-        columns.setSpacing(18)
-        controls = QVBoxLayout()
+        self.columns = QBoxLayout(QBoxLayout.LeftToRight)
+        self.columns.setSpacing(16)
+        self.controls_widget = QFrame()
+        self.controls_widget.setObjectName("inputCard")
+        controls = QVBoxLayout(self.controls_widget)
+        controls.setContentsMargins(16, 16, 16, 16)
         controls.setSpacing(10)
         controls.addWidget(_label("Presets", "sectionTitle"))
 
-        self.preset_combo = PlaceholderComboBox()
-        self.preset_combo.setPlaceholder("Choose a preset")
+        self.preset_combo = RoundedComboBox()
         self.preset_combo.setObjectName("appearancePreset")
         self.preset_combo.setAccessibleName("Appearance preset")
         for key, text in PRESET_LABELS:
             self.preset_combo.addItem(text, key)
         self.preset_combo.hide()
-        preset_grid = QGridLayout()
+        self._narrow = False
+        self.preset_grid = preset_grid = QGridLayout()
         preset_grid.setSpacing(8)
         self.preset_group = QButtonGroup(self)
         self.preset_group.setExclusive(True)
@@ -167,14 +167,12 @@ class AppearancePanel(QWidget):
             self.preset_group.addButton(card, index)
             card.clicked.connect(lambda checked=False, name=key: self._choose_preset(name))
             self.preset_cards[key] = card
-            # Zhang Yuehan (2026-12-26): 2 columns x 3 rows narrows the left
-            # column so the preview and its explanation fit without scrolling.
             preset_grid.addWidget(card, index // 2, index % 2)
         controls.addLayout(preset_grid)
         controls.addWidget(_label("Custom options", "sectionTitle"))
         # Zhang Yuehan (2026-12-26): colours come first, matching the order in
         # the coursework brief ("colours, module shapes, frames, sizes, ...").
-        colors = QHBoxLayout()
+        self.colors = colors = QBoxLayout(QBoxLayout.LeftToRight)
         self.dark_button = QPushButton("Module colour")
         self.light_button = QPushButton("Background colour")
         self.dark_button.setObjectName("appearanceDark")
@@ -185,16 +183,14 @@ class AppearancePanel(QWidget):
         colors.addWidget(self.light_button)
         controls.addLayout(colors)
 
-        self.shape_combo = PlaceholderComboBox()
-        self.shape_combo.setPlaceholder("Choose module shape")
+        self.shape_combo = RoundedComboBox()
         self.shape_combo.setObjectName("appearanceShape")
         self.shape_combo.setAccessibleName("Module shape")
         for key, text in (("square", "Square (most reliable)"), ("rounded", "Rounded corners"), ("circle", "Circular modules")):
             self.shape_combo.addItem(text, key)
         controls.addWidget(self.shape_combo)
 
-        self.quiet_combo = PlaceholderComboBox()
-        self.quiet_combo.setPlaceholder("Choose quiet zone")
+        self.quiet_combo = RoundedComboBox()
         self.quiet_combo.setObjectName("appearanceQuiet")
         self.quiet_combo.setAccessibleName("Quiet zone width")
         self.quiet_combo.setToolTip("Solid light margin around the QR modules for scanners. Background and border pictures never cover it.")
@@ -202,8 +198,7 @@ class AppearancePanel(QWidget):
             self.quiet_combo.addItem(f"Quiet zone: {value} modules", value)
         controls.addWidget(self.quiet_combo)
 
-        self.size_combo = PlaceholderComboBox()
-        self.size_combo.setPlaceholder("Choose module size")
+        self.size_combo = RoundedComboBox()
         self.size_combo.setObjectName("appearanceSize")
         self.size_combo.setAccessibleName("Module pixel size")
         self.size_combo.setToolTip("Sets the saved PNG resolution. The on-screen preview fits the panel.")
@@ -211,8 +206,7 @@ class AppearancePanel(QWidget):
             self.size_combo.addItem(f"Saved PNG: {value} px / module", value)
         controls.addWidget(self.size_combo)
 
-        self.border_width_combo = PlaceholderComboBox()
-        self.border_width_combo.setPlaceholder("Choose border width")
+        self.border_width_combo = RoundedComboBox()
         self.border_width_combo.setObjectName("appearanceBorderWidth")
         self.border_width_combo.setAccessibleName("Custom border width")
         self.border_width_combo.setToolTip(
@@ -223,21 +217,16 @@ class AppearancePanel(QWidget):
         controls.addWidget(self.border_width_combo)
 
         # Zhang Yuehan (2026-12-26): image filters act on an exported PNG copy.
-        self.filter_combo = PlaceholderComboBox()
-        self.filter_combo.setPlaceholder("Choose image filter")
+        self.filter_combo = RoundedComboBox()
         self.filter_combo.setObjectName("appearanceFilter")
         self.filter_combo.setAccessibleName("Image filter")
         for key in FILTER_NAMES:
             self.filter_combo.addItem(FILTER_TITLES[key], key)
         controls.addWidget(self.filter_combo)
 
-        # Zhang Yuehan (2026-12-26): local background and border pictures share
-        # one grid so both Choose buttons and both Clear buttons have identical
-        # widths and align vertically.
-        image_actions = QGridLayout()
-        image_actions.setSpacing(8)
-        image_actions.setColumnStretch(0, 3)
-        image_actions.setColumnStretch(1, 2)
+        # Stack the file actions independently when the settings card narrows.
+        self.background_actions = QBoxLayout(QBoxLayout.LeftToRight)
+        self.border_actions = QBoxLayout(QBoxLayout.LeftToRight)
         self.background_button = QPushButton("Choose background")
         self.background_button.setObjectName("appearanceBackground")
         self.background_button.setAccessibleName("Choose a background image")
@@ -250,12 +239,13 @@ class AppearancePanel(QWidget):
         self.clear_background_button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         _fit_button_text(self.clear_background_button, "Clear background")
         self.clear_background_button.setEnabled(False)
-        image_actions.addWidget(self.background_button, 0, 0)
-        image_actions.addWidget(self.clear_background_button, 0, 1)
+        self.background_actions.addWidget(self.background_button)
+        self.background_actions.addWidget(self.clear_background_button)
+        controls.addLayout(self.background_actions)
 
-        self.frame_check = QCheckBox("Draw a frame outside the quiet zone")
+        self.frame_check = QCheckBox("Frame outside the quiet zone")
         self.frame_check.setObjectName("appearanceFrame")
-        image_actions.addWidget(self.frame_check, 1, 0, 1, 2)
+        controls.addWidget(self.frame_check)
 
         # The frame colour is never random: without a picture it is dark or
         # gold, with a picture it is the uploaded artwork.
@@ -270,17 +260,15 @@ class AppearancePanel(QWidget):
         self.clear_border_button.setMinimumWidth(0)
         self.clear_border_button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         _fit_button_text(self.clear_border_button, "Clear border")
-        image_actions.addWidget(self.border_button, 2, 0)
-        image_actions.addWidget(self.clear_border_button, 2, 1)
-        controls.addLayout(image_actions)
+        self.border_actions.addWidget(self.border_button)
+        self.border_actions.addWidget(self.clear_border_button)
+        controls.addLayout(self.border_actions)
 
-        # Zhang Yuehan (2026-12-26): a fixed-width options column guarantees a
-        # constant 34:66 left-to-right ratio even after long filenames appear.
-        self.controls_widget = QWidget()
-        self.controls_widget.setLayout(controls)
-        columns.addWidget(self.controls_widget)
-
-        preview = QVBoxLayout()
+        self.columns.addWidget(self.controls_widget, 4)
+        self.preview_card = QFrame()
+        self.preview_card.setObjectName("resultCard")
+        preview = QVBoxLayout(self.preview_card)
+        preview.setContentsMargins(16, 16, 16, 16)
         preview.setSpacing(10)
         # Zhang Yuehan (2026-12-26): keep the section title at its natural
         # height so extra column space cannot push the QR preview downward.
@@ -348,8 +336,8 @@ class AppearancePanel(QWidget):
         self.preview_spacer = QWidget()
         self.preview_spacer.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
         preview.addWidget(self.preview_spacer)
-        columns.addLayout(preview, stretch=5)
-        outer.addWidget(splitter, stretch=1)
+        self.columns.addWidget(self.preview_card, 5)
+        outer.addLayout(self.columns, stretch=1)
         guide = QFrame()
         guide.setObjectName("inputGuide")
         guidance = QVBoxLayout(guide)
@@ -501,9 +489,6 @@ class AppearancePanel(QWidget):
             self.border_width_combo.setCurrentIndex(
                 self.border_width_combo.findData(self.options.frame_width_modules))
             self.filter_combo.setCurrentIndex(self.filter_combo.findData(self.options.image_filter))
-            # Zhang Yuehan (2026-12-26): a selected filter replaces the closed-state prompt.
-            if self.options.image_filter != "none" and hasattr(self.filter_combo, "_clear_placeholder"):
-                self.filter_combo._clear_placeholder()
             self.frame_check.setChecked(self.options.frame)
             self.dark_button.setText("Module colour")
             self.light_button.setText("Background colour")
@@ -515,7 +500,7 @@ class AppearancePanel(QWidget):
                 f"BG: {Path(background).name}" if background else "Choose background",
                 middle=background is not None)
             self.background_button.setToolTip(
-                "Pictures stay on this computer. The quiet zone stays solid and a light wash protects contrast."
+                f"{background}\nThe quiet zone stays solid and a light wash protects contrast."
                 if background else "Place a local picture behind the QR modules.")
             self.clear_background_button.setEnabled(background is not None)
             border = self.options.frame_image
@@ -524,7 +509,7 @@ class AppearancePanel(QWidget):
                 f"Border: {Path(border).name}" if border else "Choose border",
                 middle=border is not None)
             self.border_button.setToolTip(
-                "Pictures stay on this computer. The quiet zone stays solid."
+                f"{border}\nThe quiet zone stays solid."
                 if border else "Place a local picture around the quiet zone as a border.")
             self.border_button.setEnabled(self.options.frame)
             self.clear_border_button.setEnabled(self.options.frame and border is not None)
@@ -624,13 +609,20 @@ class AppearancePanel(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if hasattr(self, "controls_widget"):
-            # Keep the left options column at 34% of the card width regardless
-            # of button labels or uploaded picture paths.
-            left = max(280, int((self.width() - 48) * 0.34))
-            self.controls_widget.setFixedWidth(left)
-            _refit_buttons((self.background_button, self.clear_background_button,
-                            self.border_button, self.clear_border_button))
+        if not hasattr(self, "columns"):
+            return
+        stacked = self.width() < 800
+        self.columns.setDirection(QBoxLayout.TopToBottom if stacked else QBoxLayout.LeftToRight)
+        narrow = self.width() < 420
+        if self._narrow != narrow:
+            self._narrow = narrow
+            count = 1 if narrow else 2
+            for index, card in enumerate(self.preset_cards.values()):
+                self.preset_grid.addWidget(card, index // count, index % count)
+            for row in (self.colors, self.background_actions, self.border_actions):
+                row.setDirection(QBoxLayout.TopToBottom if narrow else QBoxLayout.LeftToRight)
+        _refit_buttons((self.background_button, self.clear_background_button,
+                        self.border_button, self.clear_border_button))
 
     def dispose(self):
         self.canvas.close()

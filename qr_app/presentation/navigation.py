@@ -4,7 +4,7 @@
 
 from PyQt5.QtCore import QEvent, QEasingCurve, QRect, QRectF, QSize, QVariantAnimation, Qt, pyqtSignal
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPen
-from PyQt5.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QApplication, QButtonGroup, QFrame, QLabel, QSizePolicy, QToolButton, QVBoxLayout
 
 from .icons import line_icon
 from .theme import TOKENS
@@ -17,6 +17,7 @@ class NavigationButton(QToolButton):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._hovered = False
+        self._keyboard_focus = False
         self._selection = 0.0
         self._background = QColor(TOKENS["surface"])
         self._ink = QColor(TOKENS["text"])
@@ -78,7 +79,7 @@ class NavigationButton(QToolButton):
             marker.setAlphaF(self._selection)
             painter.setBrush(marker)
             painter.drawRoundedRect(QRectF(3, 12, 3, self.height() - 24), 1.5, 1.5)
-        if self.hasFocus() and not self.isChecked():
+        if self.hasFocus() and (not self.isChecked() or self._keyboard_focus):
             painter.setBrush(Qt.NoBrush)
             painter.setPen(QPen(QColor(TOKENS["focus"]), 2))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 10, 10)
@@ -110,6 +111,11 @@ class NavigationButton(QToolButton):
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
         self._retarget()
+
+    def focusInEvent(self, event):
+        self._keyboard_focus = event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason,
+                                                  Qt.ShortcutFocusReason)
+        super().focusInEvent(event)
 
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
@@ -156,32 +162,17 @@ class Sidebar(QFrame):
         self.setObjectName("appSidebar")
         self.setFixedWidth(216)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 18, 12, 16)
-        layout.setSpacing(10)
-        brand = QHBoxLayout()
-        brand.setSpacing(10)
-        self.mark = QLabel("Q")
-        self.mark.setObjectName("brandMark")
-        self.mark.setAlignment(Qt.AlignCenter)
-        self.mark.setFixedSize(42, 42)
-        self.mark.setAccessibleName("QR Generator")
-        brand.addWidget(self.mark)
-        self.brand_text = QWidget()
-        names = QVBoxLayout(self.brand_text)
-        names.setContentsMargins(0, 0, 0, 0)
-        names.setSpacing(2)
-        title = QLabel("QR Workspace")
-        title.setObjectName("brandTitle")
-        subtitle = QLabel("Create and Inspect")
-        subtitle.setObjectName("brandSubtitle")
-        names.addWidget(title)
-        names.addWidget(subtitle)
-        brand.addWidget(self.brand_text, stretch=1)
-        layout.addLayout(brand)
+        self.brand_text = QLabel("Workspace")
+        self.brand_text.setObjectName("navigationCaption")
+        layout.addWidget(self.brand_text)
+        self.tools_caption = QLabel("Analysis & help")
+        self.tools_caption.setObjectName("navigationCaption")
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.buttons = []
         for index, (text, icon_name, object_name) in enumerate(self.pages):
+            if object_name in ("navMask", "navStatistics") and layout.indexOf(self.tools_caption) < 0:
+                layout.addWidget(self.tools_caption)
             button = NavigationButton()
             button.setObjectName(object_name)
             button.setProperty("nav", True)
@@ -190,7 +181,6 @@ class Sidebar(QFrame):
             button.setToolTip(text)
             button.setIcon(line_icon(icon_name))
             button.setIconSize(QSize(20, 20))
-            button.setFixedHeight(44)
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             button.setCheckable(True)
             button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -203,6 +193,25 @@ class Sidebar(QFrame):
         self.footnote.setObjectName("sidebarFootnote")
         self.footnote.setWordWrap(True)
         layout.addWidget(self.footnote)
+        self._compact = None
+        self._fit_navigation()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_navigation()
+
+    def _fit_navigation(self):
+        # All seven destinations remain visible even at the minimum window height.
+        compact = self.height() < 540
+        if self._compact == compact:
+            return
+        self._compact = compact
+        self.layout().setSpacing(2 if compact else 6)
+        self.layout().setContentsMargins(12, 6 if compact else 20, 12, 6 if compact else 18)
+        self.tools_caption.setVisible(not compact)
+        self.footnote.setVisible(not compact)
+        for button in self.buttons:
+            button.setFixedHeight(38 if compact else 44)
 
     def set_current(self, index):
         if 0 <= index < len(self.buttons):

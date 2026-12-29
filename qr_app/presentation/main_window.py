@@ -14,6 +14,7 @@ from .steps_panel import StepsPanel
 from .appearance_panel import AppearancePanel
 from .information import InformationPanel
 from .navigation import Sidebar
+from .icons import line_icon
 from .motion import AnimatedTabs
 from .read_panel import ReadPanel
 from .stats_panel import StatsPanel
@@ -55,32 +56,31 @@ class MainWindow(QMainWindow):
         header = QFrame()
         header.setObjectName("appHeader")
         header_layout = QHBoxLayout(header)
-        # Zhang Yuehan (2026-12-26): keep the original 62 px blue header height
-        # (54 px logo box + 4 px top/bottom) while enlarging both crests.
-        header_layout.setContentsMargins(24, 4, 24, 4)
+        header.setFixedHeight(54)
+        header_layout.setContentsMargins(22, 4, 18, 4)
+        header_layout.setSpacing(10)
+        mark = QLabel()
+        mark.setPixmap(line_icon("brand").pixmap(28, 28))
+        header_layout.addWidget(mark)
         title = QLabel("QR Generator")
         title.setObjectName("appTitle")
         header_layout.addWidget(title)
         header_layout.addStretch()
         self.header_logos = []
         resources = Path(__file__).resolve().parents[1] / "resources"
-        # Zhang Yuehan (2026-12-26): 1.5x larger crests, still inside the blue
-        # header band. The shield-shaped Reading crest needs a slightly larger
-        # bounding box than the circular NUIST seal for equal visual weight.
-        for name, size in (("logo_nuist.png", 48), ("logo_reading_transparent.png", 51)):
+        for name, size in (("logo_nuist.png", 36), ("logo_reading_transparent.png", 39)):
             icon = QLabel()
             icon.setObjectName("headerLogo")
             icon.setAlignment(Qt.AlignCenter)
-            icon.setFixedSize(60, 54)
+            icon.setFixedSize(44, 44)
             pixmap = QPixmap(str(resources / name))
             if not pixmap.isNull():
-                icon.setPixmap(pixmap.scaled(QSize(size, size), Qt.KeepAspectRatio,
-                                             Qt.SmoothTransformation))
+                crest = pixmap.scaled(QSize(size, size) * 2, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                crest.setDevicePixelRatio(2)
+                icon.setPixmap(crest)
             header_layout.addWidget(icon)
             self.header_logos.append(icon)
         shell_layout.addWidget(header)
-        # Zhang Yuehan (2026-12-26): restrained QR-module linework behind the
-        # two crests, echoing the coursework topic without touching the UI.
         self.header_pattern = HeaderPattern(header)
         self.header_pattern.setObjectName("headerPattern")
         self.header_pattern.lower()
@@ -166,8 +166,6 @@ class MainWindow(QMainWindow):
         self._information_shortcut = QShortcut(QKeySequence(Qt.Key_F1), self)
         self._information_shortcut.activated.connect(self.show_information)
         self.setCentralWidget(shell)
-        # Zhang Yuehan (2026-12-26): a compact upright white label on a blue
-        # gradient band rising from the bottom border of the left sidebar.
         self.watermark = GroupWatermark(self.sidebar)
         self.watermark.setObjectName("groupWatermark")
         self.sidebar.installEventFilter(self)
@@ -207,6 +205,7 @@ class MainWindow(QMainWindow):
             height = GroupWatermark.GRADIENT_HEIGHT
             self.watermark.setGeometry(
                 QRect(0, self.sidebar.height() - height, self.sidebar.width(), height))
+            self.watermark.setVisible(not self.sidebar.footnote.isHidden())
             self.watermark.lower()
 
     def _sync_header_pattern(self):

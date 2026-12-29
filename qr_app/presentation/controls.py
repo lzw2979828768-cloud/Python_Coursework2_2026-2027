@@ -4,58 +4,45 @@ Presentation refactor, December 2026. Native combo semantics are
 preserved; only the independent popup window's rectangular backing is removed.
 """
 
-from PyQt5.QtCore import QEvent, QEasingCurve, QRectF, QVariantAnimation, Qt
-from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPalette, QRegion
-from PyQt5.QtWidgets import QApplication, QComboBox, QFrame, QListView, QStyle, QStyleOptionComboBox, QWidget
+from PyQt5.QtCore import QEvent, QEasingCurve, QRect, QRectF, QVariantAnimation, Qt
+from PyQt5.QtGui import QColor, QIcon, QPainter, QPainterPath, QRegion
+from PyQt5.QtWidgets import QApplication, QComboBox, QFrame, QLabel, QListView, QWidget
 
+from .icons import line_icon
 from .motion import motion_enabled
 from .theme import TOKENS
 
 
-class PlaceholderMixin:
-    """Show a plain-language prompt until the user opens the drop-down.
+class PreviewLabel(QLabel):
+    """Decorate empty states without painting over decoded or generated images."""
 
-    The underlying model and currentData() keep their real default, so existing
-    behaviour and tests are unchanged; only the closed-state label is replaced.
-    """
-
-    def setPlaceholder(self, text: str) -> None:
-        self._placeholder = text
-        self._show_placeholder = True
-        if not getattr(self, "_placeholder_connected", False):
-            self.activated.connect(self._clear_placeholder)
-            self._placeholder_connected = True
-        self.update()
-
-    def _clear_placeholder(self):
-        if self._show_placeholder:
-            self._show_placeholder = False
-            self.update()
-
-    def showPopup(self):
-        self._popup_open_index = self.currentIndex()
-        super().showPopup()
+    def __init__(self, text, icon, name):
+        super().__init__(text)
+        self.setObjectName(name)
+        self.setTextFormat(Qt.PlainText)
+        self.setWordWrap(True)
+        self.setAlignment(Qt.AlignCenter)
+        self._icon = line_icon(icon)
 
     def paintEvent(self, event):
-        if not getattr(self, "_show_placeholder", False) or not getattr(self, "_placeholder", ""):
-            super().paintEvent(event)
+        super().paintEvent(event)
+        if self.property("hasImage") or not self.text():
             return
-        option = QStyleOptionComboBox()
-        self.initStyleOption(option)
-        option.currentText = self._placeholder
-        colour = QColor(TOKENS["secondary"])
-        option.palette.setColor(QPalette.ButtonText, colour)
-        option.palette.setColor(QPalette.Text, colour)
         painter = QPainter(self)
-        self.style().drawComplexControl(QStyle.CC_ComboBox, option, painter, self)
-        self.style().drawControl(QStyle.CE_ComboBoxLabel, option, painter, self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.translate(self.width() // 2, self.height() // 2 - 30)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(TOKENS["selection"]))
+        painter.drawEllipse(QRect(-39, -35, 78, 70))
+        painter.setBrush(QColor(TOKENS["action_soft"]))
+        for x, y, size in ((-53, 7, 7), (46, -16, 6), (40, 17, 4), (-42, -22, 4)):
+            painter.drawRoundedRect(QRectF(x, y, size, size), 2, 2)
+        painter.setBrush(QColor(TOKENS["surface"]))
+        painter.drawRoundedRect(QRectF(-27, -27, 54, 54), 12, 12)
+        self._icon.paint(painter, QRect(-19, -19, 38, 38), Qt.AlignCenter, QIcon.Normal, QIcon.On)
 
 
-class PlaceholderComboBox(PlaceholderMixin, QComboBox):
-    """Standard combo box with a customer-friendly closed-state prompt."""
-
-
-class RoundedComboBox(PlaceholderMixin, QComboBox):
+class RoundedComboBox(QComboBox):
     """A native model/view combo with a transparent, rounded popup shell."""
 
     def __init__(self, parent=None):

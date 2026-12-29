@@ -88,6 +88,38 @@ class SoftUITests(unittest.TestCase):
         self.assertTrue(self.sidebar_button("Generate QR").isChecked())
         self.service.generate_qr.assert_not_called()
 
+    def test_full_workspace_reflows_without_obscuring_presets_or_navigation(self):
+        from qr_app.extensions.mask_selector import select_mask
+        from qr_app.extensions.version_selector import select_version
+        service = QRService(version_selector=select_version, mask_selector=select_mask)
+        window = self.window_class(service=service, show_step_guide=True, show_appearance=True)
+        try:
+            window.show()
+            window.tabs.setCurrentWidget(window.appearance_scroll)
+            panel = window.appearance_panel
+            for width, height in ((1240, 780), (560, 400), (1240, 780)):
+                window.resize(width, height)
+                self.app.processEvents()
+                buttons = window.sidebar.buttons
+                self.assertEqual(len(buttons), 7)
+                for button in buttons:
+                    self.assertTrue(window.sidebar.rect().contains(button.geometry()))
+                for first, second in zip(buttons, buttons[1:]):
+                    self.assertLess(first.geometry().bottom(), second.geometry().top())
+                self.assertEqual(window.appearance_scroll.horizontalScrollBar().maximum(), 0)
+                controls = panel.controls_widget.geometry()
+                preview = panel.preview_card.geometry()
+                if width == 560:
+                    self.assertLess(controls.bottom(), preview.top())
+                else:
+                    self.assertLess(controls.right(), preview.left())
+                for card in panel.preset_cards.values():
+                    self.assertTrue(panel.controls_widget.rect().contains(card.geometry()))
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
     def test_input_rules_link_preserves_draft_and_submitted_result(self):
         self.panel.text_input.setPlainText("known")
         self.panel.generate_button.click()
