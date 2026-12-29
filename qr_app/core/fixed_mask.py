@@ -41,7 +41,7 @@ def apply_fixed_mask_zero(
     matrix[flip] ^= 1
     if trace is not None:
         trace.record(
-            "mask0.applied", "固定 Mask0", "仅翻转非保留区中行号与列号之和为偶数的模块。",
+            "mask0.applied", "Apply fixed Mask 0", "Flip only non-reserved modules whose row and column indices sum to an even number.",
             PayloadType.MATRIX, matrix,
         )
 
@@ -51,8 +51,8 @@ def apply_fixed_mask_zero(
         raise ValueError("Format encoder must return 15 integer bits as a tuple")
     if trace is not None:
         trace.record(
-            "mask0.format_bits", "格式信息编码",
-            f"已为 {plan.ecc_level}/Mask0 生成含 BCH 和固定异或的 15 位格式信息，高位在前。",
+            "mask0.format_bits", "Encode the format information",
+            f"Generated the 15-bit format string for {plan.ecc_level}/Mask 0 with BCH parity and the fixed XOR mask, most-significant bit first.",
             PayloadType.BITS, format_bits,
         )
     for positions in copies:
@@ -62,8 +62,8 @@ def apply_fixed_mask_zero(
     selection = MaskSelection(mask_id=0, final_matrix=matrix, penalty_scores={})
     if trace is not None:
         trace.record(
-            "mask0.final_matrix", "格式写入与主体完成",
-            "两份格式信息已写入；固定深色模块保持黑色，二维码主体已完成。",
+            "mask0.final_matrix", "Produce the final QR matrix",
+            "Both format-information copies are written. The fixed dark module stays black.",
             PayloadType.MATRIX, selection.final_matrix,
         )
     return selection

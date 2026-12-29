@@ -66,6 +66,15 @@ class _LineIcon(QIconEngine):
             painter.drawLine(3, 21, 21, 21)
             for x, height in ((6, 6), (12, 12), (18, 16)):
                 painter.drawLine(x, 21, x, 21 - height)
+        elif self.name == "steps":
+            painter.drawRoundedRect(QRectF(4, 3, 16, 18), 2, 2)
+            for y in (8, 12, 16):
+                painter.drawLine(8, y, 16, y)
+        elif self.name == "appearance":
+            painter.drawEllipse(QRectF(4, 4, 16, 16))
+            for x, y in ((8, 8), (15, 8), (8, 15), (15, 15)):
+                painter.drawPoint(x, y)
+            painter.drawArc(QRectF(8, 8, 8, 8), 0, 180 * 16)
         elif self.name == "lock":
             painter.drawRoundedRect(QRectF(5, 10, 14, 11), 2, 2)
             painter.drawArc(QRectF(8, 2, 8, 13), 0, 180 * 16)

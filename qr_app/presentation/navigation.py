@@ -78,7 +78,7 @@ class NavigationButton(QToolButton):
             marker.setAlphaF(self._selection)
             painter.setBrush(marker)
             painter.drawRoundedRect(QRectF(3, 12, 3, self.height() - 24), 1.5, 1.5)
-        if self.hasFocus():
+        if self.hasFocus() and not self.isChecked():
             painter.setBrush(Qt.NoBrush)
             painter.setPen(QPen(QColor(TOKENS["focus"]), 2))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 10, 10)
@@ -138,10 +138,12 @@ class NavigationButton(QToolButton):
 
 PAGES = (
     ("Generate QR", "qr", "navGenerate"),
-    ("Information", "info", "navInformation"),
-    ("Mask Analysis", "mask", "navMask"),
+    ("Step Guide", "steps", "navSteps"),
+    ("Appearance", "appearance", "navAppearance"),
     ("Read QR", "read", "navRead"),
+    ("Mask Analysis", "mask", "navMask"),
     ("Statistics", "stats", "navStatistics"),
+    ("Information", "info", "navInformation"),
 )
 
 
@@ -161,24 +163,21 @@ class Sidebar(QFrame):
         self.mark = QLabel("Q")
         self.mark.setObjectName("brandMark")
         self.mark.setAlignment(Qt.AlignCenter)
-        self.mark.setFixedSize(36, 36)
+        self.mark.setFixedSize(42, 42)
         self.mark.setAccessibleName("QR Generator")
         brand.addWidget(self.mark)
         self.brand_text = QWidget()
         names = QVBoxLayout(self.brand_text)
         names.setContentsMargins(0, 0, 0, 0)
         names.setSpacing(2)
-        title = QLabel("QR workspace")
+        title = QLabel("QR Workspace")
         title.setObjectName("brandTitle")
-        subtitle = QLabel("Create and inspect")
+        subtitle = QLabel("Create and Inspect")
         subtitle.setObjectName("brandSubtitle")
         names.addWidget(title)
         names.addWidget(subtitle)
         brand.addWidget(self.brand_text, stretch=1)
         layout.addLayout(brand)
-        self.caption = QLabel("WORKSPACE")
-        self.caption.setObjectName("navigationCaption")
-        layout.addWidget(self.caption)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.buttons = []
@@ -200,10 +199,6 @@ class Sidebar(QFrame):
             self.buttons.append(button)
             layout.addWidget(button)
         layout.addStretch(1)
-        self.badge = QLabel("V1  ·  L  ·  Mask 0")
-        self.badge.setObjectName("sidebarBadge")
-        self.badge.setAlignment(Qt.AlignCenter)
-        layout.addWidget(self.badge)
         self.footnote = QLabel("Local processing\nHistory stored on this PC")
         self.footnote.setObjectName("sidebarFootnote")
         self.footnote.setWordWrap(True)
@@ -212,3 +207,6 @@ class Sidebar(QFrame):
     def set_current(self, index):
         if 0 <= index < len(self.buttons):
             self.buttons[index].setChecked(True)
+            # Zhang Yuehan (2026-12-26): keep keyboard focus with the active
+            # page so the focus ring never lingers on a previous sidebar item.
+            self.buttons[index].setFocus(Qt.OtherFocusReason)

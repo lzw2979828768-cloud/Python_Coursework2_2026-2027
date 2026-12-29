@@ -5,13 +5,57 @@ preserved; only the independent popup window's rectangular backing is removed.
 """
 
 from PyQt5.QtCore import QEvent, QEasingCurve, QRectF, QVariantAnimation, Qt
-from PyQt5.QtGui import QPainterPath, QRegion
-from PyQt5.QtWidgets import QApplication, QComboBox, QFrame, QListView, QWidget
+from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPalette, QRegion
+from PyQt5.QtWidgets import QApplication, QComboBox, QFrame, QListView, QStyle, QStyleOptionComboBox, QWidget
 
 from .motion import motion_enabled
+from .theme import TOKENS
 
 
-class RoundedComboBox(QComboBox):
+class PlaceholderMixin:
+    """Show a plain-language prompt until the user opens the drop-down.
+
+    The underlying model and currentData() keep their real default, so existing
+    behaviour and tests are unchanged; only the closed-state label is replaced.
+    """
+
+    def setPlaceholder(self, text: str) -> None:
+        self._placeholder = text
+        self._show_placeholder = True
+        if not getattr(self, "_placeholder_connected", False):
+            self.activated.connect(self._clear_placeholder)
+            self._placeholder_connected = True
+        self.update()
+
+    def _clear_placeholder(self):
+        if self._show_placeholder:
+            self._show_placeholder = False
+            self.update()
+
+    def showPopup(self):
+        self._popup_open_index = self.currentIndex()
+        super().showPopup()
+
+    def paintEvent(self, event):
+        if not getattr(self, "_show_placeholder", False) or not getattr(self, "_placeholder", ""):
+            super().paintEvent(event)
+            return
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        option.currentText = self._placeholder
+        colour = QColor(TOKENS["secondary"])
+        option.palette.setColor(QPalette.ButtonText, colour)
+        option.palette.setColor(QPalette.Text, colour)
+        painter = QPainter(self)
+        self.style().drawComplexControl(QStyle.CC_ComboBox, option, painter, self)
+        self.style().drawControl(QStyle.CE_ComboBoxLabel, option, painter, self)
+
+
+class PlaceholderComboBox(PlaceholderMixin, QComboBox):
+    """Standard combo box with a customer-friendly closed-state prompt."""
+
+
+class RoundedComboBox(PlaceholderMixin, QComboBox):
     """A native model/view combo with a transparent, rounded popup shell."""
 
     def __init__(self, parent=None):

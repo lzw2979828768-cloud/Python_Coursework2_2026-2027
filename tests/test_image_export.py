@@ -40,7 +40,7 @@ class ImageExportTests(unittest.TestCase):
         self.addCleanup(self.figure.clear)
 
     def test_real_png_pixels_and_actual_artifact_path(self):
-        path = self.directory / "二维码.PNG"
+        path = self.directory / "qr_code.PNG"
         artifact = save_figure(self.figure, path)
         self.assertEqual(artifact.path, path.resolve())
         self.assertEqual(artifact.media_type, "image/png")

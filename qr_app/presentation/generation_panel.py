@@ -85,13 +85,6 @@ class GenerationPanel(QWidget):
         self.header_row = QBoxLayout(QBoxLayout.LeftToRight)
         title = "Mask Analysis" if self.has_mask_selection and show_mask_analysis else "Generate QR"
         self.header_row.addWidget(_label(title, name="pageTitle"), stretch=1)
-        badge = "V1 / L · Eight masks" if self.has_mask_selection else "Baseline   ·   V1 / L / Mask 0"
-        if self.has_version_selection:
-            badge = "V1 / V2 · L / M / Q / H"
-        mode_badge = _label(badge, name="modeBadge")
-        mode_badge.setWordWrap(False)
-        mode_badge.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        self.header_row.addWidget(mode_badge)
         heading.addLayout(self.header_row)
         subtitle = ("Compare eight masks, inspect penalty scores and choose Auto or a manual mask."
                     if self.has_mask_selection and show_mask_analysis
@@ -110,38 +103,41 @@ class GenerationPanel(QWidget):
         input_card.setMinimumWidth(230)
         left = QVBoxLayout(input_card)
         left.setContentsMargins(20, 20, 20, 20)
-        left.setSpacing(10 if self.has_version_selection else 16)
+        left.setSpacing(8 if self.has_version_selection else 16)
         left.addWidget(_label("Your text", name="sectionTitle"))
-        left.addWidget(_label("ISO-8859-1 · Spaces and line breaks count."
-                               if self.has_version_selection else
-                               "ISO-8859-1 · 17 bytes maximum\nSpaces and line breaks count.", name="fieldHint"))
+        # Zhang Yuehan (2026-12-26): the byte counter, error hint and Input rules
+        # card already explain the input constraints without a constant banner.
         self.text_input = QPlainTextEdit()
         self.text_input.setObjectName("textInput")
         self.text_input.setAccessibleName("Text to encode")
         self.text_input.setPlaceholderText("Enter a short message or URL...")
-        self.text_input.setMinimumHeight(104 if self.has_version_selection else 128)
-        self.text_input.setMaximumHeight(104 if self.has_version_selection else 216)
+        self.text_input.setMinimumHeight(96 if self.has_version_selection else 128)
+        self.text_input.setMaximumHeight(96 if self.has_version_selection else 216)
         left.addWidget(self.text_input)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
         # E01 controls and draft tracking: December 2026.
         self.encoding_controls = QWidget()
-        self.encoding_controls.setMinimumHeight(244)
+        self.encoding_controls.setMinimumHeight(216)
         settings = QVBoxLayout(self.encoding_controls)
         settings.setContentsMargins(0, 0, 0, 0)
-        settings.setSpacing(6)
+        settings.setSpacing(4)
         self.mode_combo = RoundedComboBox()
+        self.mode_combo.setPlaceholder("Choose a mode")
         self.mode_combo.setAccessibleName("QR generation mode")
         self.mode_combo.addItem("Extended", "extended")
         self.mode_combo.addItem("Baseline", "baseline")
-        self.mode_combo.setToolTip("Baseline fixes V1 / L / Mask 0; Extended enables version and ECC selection.")
+        # Zhang Yuehan (2026-12-26): plain sentences and simple version labels.
+        self.mode_combo.setToolTip("Baseline fixes V1 / L / Mask 0. Extended enables version and ECC selection.")
         self.version_combo = RoundedComboBox()
+        self.version_combo.setPlaceholder("Choose a version")
         self.version_combo.setAccessibleName("QR version")
         self.version_combo.addItem("Auto", "auto")
-        self.version_combo.addItem("1 · 21 × 21", 1)
-        self.version_combo.addItem("2 · 25 × 25", 2)
+        self.version_combo.addItem("21 × 21", 1)
+        self.version_combo.addItem("25 × 25", 2)
         self.version_combo.setToolTip("Auto chooses the smallest version that fits at the selected ECC.")
         self.ecc_combo = RoundedComboBox()
+        self.ecc_combo.setPlaceholder("Choose error correction")
         self.ecc_combo.setAccessibleName("QR error correction level")
         self.ecc_combo.addItem("Auto", "auto")
         self.ecc_combo.setToolTip("Auto tries L, M, Q, H in that order. Manual levels are never lowered.")
@@ -150,7 +146,7 @@ class GenerationPanel(QWidget):
         for title, combo in (("Mode", self.mode_combo), ("Version", self.version_combo),
                              ("ECC", self.ecc_combo)):
             row_widget = QWidget()
-            row_widget.setFixedHeight(44)
+            row_widget.setFixedHeight(40)
             row = QHBoxLayout(row_widget)
             row.setContentsMargins(0, 0, 0, 0)
             label = _label(title, name="fieldLabel")
@@ -158,18 +154,15 @@ class GenerationPanel(QWidget):
             label.setBuddy(combo)
             combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             combo.setMinimumContentsLength(6)
-            combo.setMinimumHeight(40)
+            combo.setMinimumHeight(36)
             combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             row.addWidget(label)
             row.addWidget(combo, stretch=1)
             settings.addWidget(row_widget)
-        self.capacity_hint = _label(name="capacityHint")
-        settings.addWidget(self.capacity_hint)
-        settings.addWidget(_label("Auto prefers L, then M, Q, H; then the smallest version. "
-                                  "Higher ECC reduces capacity. Manual choices stay fixed.", name="fieldHint"))
         self.encoding_controls.setVisible(self.has_version_selection)
         left.addWidget(self.encoding_controls)
         self.mask_combo = RoundedComboBox()
+        self.mask_combo.setPlaceholder("Choose a mask")
         self.mask_combo.setAccessibleName("QR mask selection")
         self.mask_combo.addItem("Auto · lowest penalty", "auto")
         for mask in range(8):
@@ -197,18 +190,15 @@ class GenerationPanel(QWidget):
         guidance.setContentsMargins(16, 14, 16, 14)
         guidance.setSpacing(8)
         guidance.addWidget(_label("Good to know", name="guideTitle"))
-        guidance.addWidget(_label("Spaces and line breaks are kept.\n"
-                                 "Only Generate submits your text.", name="fieldHint"))
+        guidance.addWidget(_label("Only Generate submits your text.", name="fieldHint"))
         self.input_rules_button = QPushButton("Input rules  →")
         self.input_rules_button.setObjectName("inputRulesButton")
         self.input_rules_button.setAccessibleName("Read input rules")
         self.input_rules_button.clicked.connect(lambda: self.information_requested.emit("input"))
         guidance.addWidget(self.input_rules_button, alignment=Qt.AlignLeft)
         left.addWidget(guide)
-        if self.has_version_selection:
-            # The settings already explain the workflow; retain direct access to rules.
-            guide.hide()
-            left.addWidget(self.input_rules_button, alignment=Qt.AlignLeft)
+        # Zhang Yuehan (2026-12-26): keep the Good to know card consistent with
+        # Read QR, even when E01 version and ECC controls are integrated.
         splitter.addWidget(input_card)
 
         result_card = QFrame()
@@ -217,7 +207,7 @@ class GenerationPanel(QWidget):
         result_card.setMinimumWidth(240)
         right = QVBoxLayout(result_card)
         right.setContentsMargins(20, 20, 20, 20)
-        right.setSpacing(12)
+        right.setSpacing(16)
         top = QHBoxLayout()
         top.addWidget(_label("Preview", name="sectionTitle"), stretch=1)
         self.state_label = _label("Ready", name="stateLabel")
@@ -229,9 +219,15 @@ class GenerationPanel(QWidget):
         self.status_label = _label(name="statusLabel")
         right.addWidget(self.status_label)
         self.result_stack = QStackedWidget()
-        self.result_stack.setMinimumSize(200, 220)
+        # Zhang Yuehan (2026-12-26): the preview fills the space between the
+        # status line and the details so the empty dashed frame never leaves a
+        # bare gap above "No request submitted.".
+        self.result_stack.setMinimumHeight(260)
+        self.result_stack.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.placeholder = _label("Your QR will appear here\nafter you click Generate.", name="placeholder")
         self.placeholder.setAlignment(Qt.AlignCenter)
+        self.placeholder.setMinimumHeight(260)
+        self.placeholder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.result_stack.addWidget(self.placeholder)
         self.figure = Figure(figsize=(4, 4), dpi=128, facecolor="white", layout="none")
         self.axes = self.figure.add_axes((0, 0, 1, 1))
@@ -240,7 +236,6 @@ class GenerationPanel(QWidget):
         # A canvas reports its last pixel size as sizeHint. Do not let that
         # feedback force the scroll area taller after revealing a result.
         self.canvas.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
-        self.result_stack.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.canvas.setAccessibleName("Generated QR image")
         self.result_stack.addWidget(self.canvas)
         right.addWidget(self.result_stack, stretch=1)
@@ -273,7 +268,7 @@ class GenerationPanel(QWidget):
         splitter.addWidget(result_card)
         splitter.setStretchFactor(0, 4)
         splitter.setStretchFactor(1, 5)
-        splitter.setSizes([380, 500])
+        splitter.setSizes([430, 470])
         outer.addWidget(_label("Processed locally. Saving a PNG stores its encoded content. "
                                "Check links before opening them.", name="privacyNote"))
 
@@ -376,16 +371,9 @@ class GenerationPanel(QWidget):
             try:
                 candidates = get_candidate_plans(*self._version_settings(), self._mask_settings()[0])
                 capacity = max(p.capacity_bytes for p in candidates)
-                minimum = min(p.capacity_bytes for p in candidates)
-                self.capacity_hint.setText(
-                    f"Capacity: {capacity} bytes." if len(candidates) == 1 else
-                    f"Allowed capacities: {minimum}–{capacity} bytes. Actual combination shown after Generate.")
-                self.capacity_hint.setToolTip("; ".join(
-                    f"V{p.version}/{p.ecc_level}: {p.capacity_bytes} bytes" for p in candidates))
             except Exception:
                 # Never let a broken resource escape a Qt slot or invent a capacity.
                 capacity = None
-                self.capacity_hint.setText("Capacity unavailable. Generate will report the configuration error.")
         try:
             length = len(text.encode("iso-8859-1", errors="strict"))
         except UnicodeEncodeError as error:
@@ -438,18 +426,17 @@ class GenerationPanel(QWidget):
     def _show_details(self):
         result = self.last_result
         request = self.submitted_request
-        lines = [f"Request ID: {request.request_id}",
-                 "Submitted text: " + json.dumps(request.text, ensure_ascii=False)]
+        # Zhang Yuehan (2026-12-26): show only parameters that help the user
+        # understand the QR code. Request ID and log status stay in the CSV log.
+        lines = []
         if result.plan is not None:
-            lines.insert(0, f"V{result.plan.version}  |  ECC {result.plan.ecc_level}  |  "
+            lines.append(f"V{result.plan.version}  |  ECC {result.plan.ecc_level}  |  "
                          f"Mask {result.mask_id if result.mask_id is not None else 'unresolved'}  |  "
-                         f"{result.plan.matrix_size} × {result.plan.matrix_size}")
-            lines.append(f"Capacity: {result.plan.capacity_bytes} bytes")
+                         f"{result.plan.matrix_size} × {result.plan.matrix_size}  |  "
+                         f"Capacity: {result.plan.capacity_bytes} bytes")
         byte_length = result.byte_length if result.byte_length is not None else "unresolved"
-        lines.insert(1 if result.plan else 0, f"Bytes: {byte_length}  |  Completed steps: {len(result.trace_steps)}")
-        log_labels = {"not_enabled": "not recorded", "written": "recorded",
-                      "already_recorded": "already recorded", "failed": "could not be recorded"}
-        lines.append(f"Usage log: {log_labels[result.logging_status.state]}")
+        lines.append(f"Bytes: {byte_length}  |  Completed steps: {len(result.trace_steps)}")
+        lines.append("Submitted text: " + json.dumps(request.text, ensure_ascii=False))
         if result.penalty_scores and self.show_mask_analysis:
             lines.append(f"Selected mask penalty: {result.penalty_scores[result.mask_id].total} (lower is better)")
         self.scores_table.setRowCount(len(result.penalty_scores))
@@ -496,7 +483,7 @@ class GenerationPanel(QWidget):
         self.warning_label.hide()
         self.scores_table.hide()
         self.balance_label.hide()
-        self.details_label.setText(f"Request ID: {request.request_id}")
+        self.details_label.setText("Preparing the QR code...")
         self._clear_image("Generating QR...")
         self._status("Generating from the submitted text...", "Generating")
         self._update_controls()
@@ -553,7 +540,7 @@ class GenerationPanel(QWidget):
             return artifact
         except Exception:
             _LOGGER.debug("GUI PNG action failed", exc_info=True)
-            self.export_label.setText("PNG could not be saved. Your QR is still available; please try again.")
+            self.export_label.setText("PNG could not be saved. Your QR is still available. Please try again.")
             _tone(self.export_label, "error")
             return None
         finally:

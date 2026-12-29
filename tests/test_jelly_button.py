@@ -41,6 +41,16 @@ class JellyButtonTests(unittest.TestCase):
         self.app.setProperty("reducedMotion", False)
         self.app.processEvents()
 
+    def wait_for_press(self, button, timeout_ms=2000):
+        """Pump Qt events until the press animation settles, independent of CPU speed."""
+        from PyQt5.QtCore import QAbstractAnimation
+        from PyQt5.QtTest import QTest
+        for _ in range(timeout_ms // 20):
+            if button._press_animation.state() != QAbstractAnimation.Running:
+                break
+            QTest.qWait(20)
+        self.app.processEvents()
+
     def sample_rebound(self, button):
         from PyQt5.QtTest import QTest
         samples = []
@@ -74,7 +84,7 @@ class JellyButtonTests(unittest.TestCase):
         self.app.processEvents()
         idle_width = self.painted_width(button)
         QTest.mousePress(button, Qt.LeftButton)
-        QTest.qWait(90)
+        self.wait_for_press(button)
         self.assertLess(button.visualScale.x(), .98)
         self.assertLess(button.visualScale.y(), .95)
         self.assertLess(self.painted_width(button), idle_width - 3)
@@ -114,7 +124,7 @@ class JellyButtonTests(unittest.TestCase):
         button = self.panel.generate_button
         button.setFocus()
         QTest.keyPress(button, Qt.Key_Space)
-        QTest.qWait(90)
+        self.wait_for_press(button)
         self.service.generate_qr.assert_not_called()
         self.assertLess(button.visualScale.y(), .95)
         QTest.keyRelease(button, Qt.Key_Space)
@@ -188,7 +198,7 @@ class JellyButtonTests(unittest.TestCase):
         from PyQt5.QtTest import QTest
         button = self.panel.generate_button
         QTest.mousePress(button, Qt.LeftButton)
-        QTest.qWait(90)
+        self.wait_for_press(button)
         QTest.mouseRelease(button, Qt.LeftButton, pos=QPoint(-4, button.height() // 2))
         samples = self.sample_rebound(button)
         self.assertTrue(all(x <= 1 and y <= 1 for x, y in samples))

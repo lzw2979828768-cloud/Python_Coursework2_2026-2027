@@ -76,7 +76,8 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(self.window.information_panel.section_selector.currentData(), "privacy")
         self.assertGreater(self.window.information_panel.browser.verticalScrollBar().value(), 0)
         QTest.qWait(820)
-        self.assertEqual(self.window.tabs.currentIndex(), 2)
+        self.assertEqual(self.window.tabs.currentIndex(),
+                         self.window.tabs.indexOf(self.window.information_panel))
         self.service.generate_qr.assert_not_called()
 
     def test_reduced_motion_interrupts_every_transition_and_keeps_actions_live(self):
@@ -89,7 +90,8 @@ class MotionTests(unittest.TestCase):
         self.window.show_information()
         self.assertFalse(self.window.tabs.overlay.isVisible())
         self.assertEqual(self.window.sidebar.width(), 216)
-        self.assertEqual(self.window.tabs.currentIndex(), 2)
+        self.assertEqual(self.window.tabs.currentIndex(),
+                         self.window.tabs.indexOf(self.window.information_panel))
 
     def test_resize_and_close_cancel_pending_frames(self):
         from PyQt5.QtTest import QTest
@@ -112,13 +114,14 @@ class MotionTests(unittest.TestCase):
         self.app.setProperty("reducedMotion", True)
         self.app.setProperty("reducedMotion", False)
         combo = self.window.information_panel.section_selector
+        combo.show()  # compact selector is hidden in the wide desktop layout
         changed = QSignalSpy(combo.currentIndexChanged)
         combo.showPopup()
         self.assertFalse(combo._popup.mask().isEmpty())
         self.assertLess(combo._popup.mask().boundingRect().height(), combo._popup.height())
         QTest.keyClick(combo.view(), Qt.Key_Down)
         QTest.keyClick(combo.view(), Qt.Key_Return)
-        self.assertEqual(combo.currentData(), "reading")
+        self.assertEqual(combo.currentData(), "input")
         self.assertEqual(len(changed), 1)
         self.assertFalse(combo._popup.isVisible())
         self.assertTrue(combo._popup.mask().isEmpty())
@@ -129,6 +132,7 @@ class MotionTests(unittest.TestCase):
         from PyQt5.QtTest import QTest
         self.window.show_information()
         combo = self.window.information_panel.section_selector
+        combo.show()  # compact selector is hidden in the wide desktop layout
         combo.showPopup()
         QTest.qWait(40)
         QTest.keyClick(combo.view(), Qt.Key_Escape)

@@ -110,6 +110,40 @@ class InformationTests(unittest.TestCase):
         self.assertEqual(self.info.browser.verticalScrollBar().value(), 0)
         self.service.generate_qr.assert_not_called()
 
+    def test_scrolling_updates_toc_and_headings_use_theme_blue(self):
+        from qr_app.presentation.theme import TOKENS, information_stylesheet
+        self.assertIn(f"h2 {{ color: {TOKENS['action']}", information_stylesheet())
+        self.assertIn("background-color: transparent;", information_stylesheet())
+        self.window.show_information()
+        self.app.processEvents()
+        bar = self.info.browser.verticalScrollBar()
+        bar.setValue(min(1500, bar.maximum()))
+        self.app.processEvents()
+        self.assertNotEqual(self.info.section_selector.currentData(), "start")
+        checked = [index for index, button in enumerate(self.info.toc_buttons) if button.isChecked()]
+        self.assertEqual(checked, [self.info.section_selector.currentIndex()])
+        bar.setValue(0)
+        self.app.processEvents()
+        self.assertEqual(self.info.section_selector.currentData(), "start")
+
+    def test_html_anchor_order_matches_toc_and_scroll_reaches_the_last_section(self):
+        from qr_app.presentation.information import SECTIONS, _CONTENT
+        anchors = [anchor for anchor, _ in SECTIONS]
+        html_order = [anchor for anchor in anchors if f'<h2 id="{anchor}">' in _CONTENT]
+        self.assertEqual(html_order, anchors)
+        self.window.show_information()
+        self.app.processEvents()
+        bar = self.info.browser.verticalScrollBar()
+        seen = []
+        for value in range(0, bar.maximum() + 1, 20):
+            bar.setValue(value)
+            self.app.processEvents()
+            index = next(i for i, button in enumerate(self.info.toc_buttons)
+                         if button.isChecked())
+            if not seen or seen[-1] != index:
+                seen.append(index)
+        self.assertEqual(seen, list(range(len(SECTIONS))))
+
     def test_external_links_files_and_embedded_resources_are_not_opened(self):
         from PyQt5.QtCore import QUrl
         from PyQt5.QtGui import QDesktopServices, QTextDocument
@@ -161,6 +195,14 @@ class InformationTests(unittest.TestCase):
                 np.testing.assert_array_equal(np.asarray(image.convert("RGBA")), before)
         self.assertIs(self.panel.last_result, result)
         self.service.generate_qr.assert_called_once()
+
+    def test_help_text_uses_plain_sentences_and_documents_current_features(self):
+        from qr_app.presentation.information import _CONTENT
+        self.assertNotIn(";", _CONTENT)
+        for phrase in ("border width", "background picture", "border picture",
+                       "image filter", "ZXing-C++", "recommended mask",
+                       "mask used by the generator", "fixed square modules"):
+            self.assertIn(phrase, _CONTENT)
 
     def test_f1_opens_information_from_the_generation_page(self):
         from PyQt5.QtCore import Qt

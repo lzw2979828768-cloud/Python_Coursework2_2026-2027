@@ -93,7 +93,7 @@ class GenerationLogTests(unittest.TestCase):
         result = service.generate_qr(QRRequest(text="known", source=Source.GUI))
         self.assertTrue(result.generation_success)
         self.assertEqual(result.logging_status.state, LogState.FAILED)
-        self.assertIn("使用记录保存失败", " ".join(result.warnings))
+        self.assertIn("Usage log could not be written", " ".join(result.warnings))
 
     def test_corrupt_file_is_unreadable_and_blocks_appends(self):
         path = self.directory / "usage.csv"

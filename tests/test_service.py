@@ -50,7 +50,7 @@ def fake_pipeline():
 class ServiceTests(unittest.TestCase):
     def test_strict_latin1_preserves_whitespace_and_control_bytes(self):
         self.assertEqual(encode_text(" ¡ñ\r\n\t "), b" \xa1\xf1\r\n\t ")
-        for text in ("中文", "😀", "From α to ɷ..."):
+        for text in ("\u4e2d\u6587", "😀", "From α to ɷ..."):
             with self.subTest(text=text), self.assertRaises(QRGenerationError) as caught:
                 encode_text(text)
             self.assertEqual(caught.exception.code, ErrorCode.UNSUPPORTED_CHARACTER)
@@ -72,10 +72,10 @@ class ServiceTests(unittest.TestCase):
         service = QRService()
         for request, code in (
             (QRRequest("", version=3), ErrorCode.INVALID_OPTION),
-            (QRRequest("中文", mode="other"), ErrorCode.INVALID_OPTION),
+            (QRRequest("\u4e2d\u6587", mode="other"), ErrorCode.INVALID_OPTION),
             (QRRequest("known", options={"path": "unused"}), ErrorCode.INVALID_OPTION),
             (QRRequest("", version="auto"), ErrorCode.MODE_PARAMETER_CONFLICT),
-            (QRRequest("中文", ecc_level="M"), ErrorCode.MODE_PARAMETER_CONFLICT),
+            (QRRequest("\u4e2d\u6587", ecc_level="M"), ErrorCode.MODE_PARAMETER_CONFLICT),
         ):
             with self.subTest(code=code):
                 result = service.generate_qr(request)
@@ -84,7 +84,7 @@ class ServiceTests(unittest.TestCase):
                 self.assertIsNone(result.byte_length)
 
     def test_empty_and_character_failures_preserve_identity_without_fake_plan(self):
-        for text, code in (("", ErrorCode.EMPTY_INPUT), ("中文" * 30, ErrorCode.UNSUPPORTED_CHARACTER)):
+        for text, code in (("", ErrorCode.EMPTY_INPUT), ("\u4e2d\u6587" * 30, ErrorCode.UNSUPPORTED_CHARACTER)):
             request = QRRequest(text)
             result = QRService().generate_qr(request)
             self.assertFalse(result.generation_success)
@@ -136,7 +136,7 @@ class ServiceTests(unittest.TestCase):
     def test_failure_inside_stage_retains_completed_steps_and_skips_later_stages(self):
         def fail_after_record(data_bytes, plan, *, trace):
             trace.record("data.mode_bits", "Mode", "Byte mode completed", "bits", (0, 1, 0, 0))
-            raise QRGenerationError(ErrorCode.FEATURE_UNAVAILABLE, "测试阶段故障。")
+            raise QRGenerationError(ErrorCode.FEATURE_UNAVAILABLE, "Test-stage failure.")
 
         with fake_pipeline() as (encoded, ecc, builder, mask):
             encoded.side_effect = fail_after_record
@@ -164,7 +164,7 @@ class ServiceTests(unittest.TestCase):
                 logger.append_attempt.side_effect = logger_effect
             else:
                 logger.append_attempt.return_value = LogStatus(
-                    LogState.FAILED, "LOG_WRITE_FAILED", "写入失败。",
+                    LogState.FAILED, "LOG_WRITE_FAILED", "Write failed.",
                 )
             service = QRService(usage_logger=logger)
             success = service.generate_qr(QRRequest("known"))
@@ -201,7 +201,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(QRService().capabilities, frozenset())
 
     def test_missing_extended_dependencies_fail_before_text_encoding(self):
-        request = QRRequest("中文", mode="extended", version="auto", ecc_level="auto", mask_id="auto")
+        request = QRRequest("\u4e2d\u6587", mode="extended", version="auto", ecc_level="auto", mask_id="auto")
         for service in (QRService(), QRService(version_selector=Mock())):
             result = service.generate_qr(request)
             self.assertEqual(result.error_code, ErrorCode.FEATURE_UNAVAILABLE)

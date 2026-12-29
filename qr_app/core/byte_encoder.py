@@ -22,7 +22,7 @@ def encode_text(text: str) -> bytes:
         return text.encode("iso-8859-1", errors="strict")
     except UnicodeEncodeError as error:
         raise QRGenerationError(
-            ErrorCode.UNSUPPORTED_CHARACTER, "输入包含 ISO-8859-1 不支持的字符。",
+            ErrorCode.UNSUPPORTED_CHARACTER, "Input contains characters unsupported by ISO-8859-1.",
             {"character_index": error.start, "encoding": "iso-8859-1"},
         ) from None
 
@@ -54,7 +54,7 @@ def encode_data(
     capacity_bytes = min(plan.capacity_bytes, (1 << plan.character_count_bits) - 1)
     if byte_length > capacity_bytes:
         raise QRGenerationError(
-            ErrorCode.CAPACITY_EXCEEDED, "输入字节数超过所选编码计划的容量。",
+            ErrorCode.CAPACITY_EXCEEDED, "Input byte length exceeds the capacity of the selected encoding plan.",
             {"byte_length": byte_length, "capacity_bytes": capacity_bytes},
         )
     capacity_bits = 8 * plan.data_codewords
@@ -62,7 +62,7 @@ def encode_data(
     bits = list(_BYTE_MODE_BITS)
     if trace is not None:
         trace.record(
-            "data.mode_indicator", "模式标识", "Byte 模式使用 0100。",
+            "data.mode_indicator", "Write the Byte-mode indicator", "QR Byte mode begins with the four-bit mode indicator 0100.",
             PayloadType.BITS, _BYTE_MODE_BITS,
         )
 
@@ -70,8 +70,8 @@ def encode_data(
     bits.extend(count_bits)
     if trace is not None:
         trace.record(
-            "data.character_count", "字节长度字段",
-            f"将 {byte_length} 字节写入 {plan.character_count_bits} 位长度字段。",
+            "data.character_count", "Write the character count",
+            f"Write {byte_length} bytes into the {plan.character_count_bits}-bit count field.",
             PayloadType.BITS, count_bits,
         )
 
@@ -79,7 +79,7 @@ def encode_data(
     bits.extend(payload_bits)
     if trace is not None:
         trace.record(
-            "data.payload", "数据位", "每个输入字节按高位在前展开为 8 位。",
+            "data.payload", "Expand each byte into bits", "Every ISO-8859-1 byte is written most-significant bit first as eight bits.",
             PayloadType.BITS, payload_bits,
         )
 
@@ -88,7 +88,7 @@ def encode_data(
     bits.extend(terminator_bits)
     if trace is not None:
         trace.record(
-            "data.terminator", "终止位", f"追加 {len(terminator_bits)} 个零终止位。",
+            "data.terminator", "Append the terminator", f"Append {len(terminator_bits)} zero terminator bits.",
             PayloadType.BITS, terminator_bits,
         )
 
@@ -96,8 +96,8 @@ def encode_data(
     bits.extend(alignment_bits)
     if trace is not None:
         trace.record(
-            "data.byte_alignment", "字节对齐",
-            f"追加 {len(alignment_bits)} 个零，使位流长度为 8 的倍数。",
+            "data.byte_alignment", "Align to an 8-bit boundary",
+            f"Append {len(alignment_bits)} zero bits so the bit stream length is a multiple of eight.",
             PayloadType.BITS, alignment_bits,
         )
 
@@ -115,16 +115,16 @@ def encode_data(
     codewords.extend(padding)
     if trace is not None:
         trace.record(
-            "data.pad_codewords", "填充码字",
-            f"从 0xEC 开始交替追加 0xEC / 0x11，共 {len(padding)} 个码字。",
+            "data.pad_codewords", "Add alternating pad codewords",
+            f"Append {len(padding)} codewords alternating 0xEC and 0x11 starting with 0xEC.",
             PayloadType.CODEWORDS, padding,
         )
 
     encoded = EncodedData(byte_length=byte_length, data_codewords=bytes(codewords))
     if trace is not None:
         trace.record(
-            "data.data_codewords", "数据码字完成",
-            f"已生成 {len(encoded.data_codewords)} 个数据码字，尚未加入纠错码字。",
+            "data.data_codewords", "Complete the data codewords",
+            f"Generated {len(encoded.data_codewords)} data codewords. Error correction codewords are not added yet.",
             PayloadType.CODEWORDS, encoded.data_codewords,
         )
     return encoded

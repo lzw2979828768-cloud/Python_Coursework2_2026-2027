@@ -72,7 +72,7 @@ class PNGDialogTests(unittest.TestCase):
             image.verify()
 
     def test_missing_extension_is_added_before_saving(self):
-        path = self.directory / "二维码"
+        path = self.directory / "qr_code"
         question, info, warning = self.dialogs(path)
         artifact = save_png_dialog(None, self.figure)
         self.assertEqual(artifact.path, path.with_suffix(".png").resolve())

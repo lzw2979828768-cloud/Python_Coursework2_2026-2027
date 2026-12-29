@@ -56,15 +56,10 @@ class StatsPanel(QWidget):
 
         heading = QVBoxLayout()
         heading.setSpacing(8)
-        header_row = QBoxLayout(QBoxLayout.LeftToRight)
-        header_row.addWidget(_label("Statistics", name="pageTitle"), stretch=1)
-        badge = _label("Local log  ·  pandas", name="modeBadge")
-        badge.setWordWrap(False)
-        badge.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        header_row.addWidget(badge)
-        heading.addLayout(header_row)
-        heading.addWidget(_label("Each Generate attempt is recorded on this computer; "
-                                 "these charts are computed with pandas.", name="subtitle"))
+        heading.addWidget(_label("Statistics", name="pageTitle"))
+        # Zhang Yuehan (2026-12-26): plain sentences without semicolons.
+        heading.addWidget(_label("Each Generate attempt is recorded on this computer. "
+                                 "These charts are computed with pandas.", name="subtitle"))
         outer.addLayout(heading)
 
         self.kpi_grid = QGridLayout()

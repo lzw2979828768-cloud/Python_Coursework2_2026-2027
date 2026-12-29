@@ -1,0 +1,54 @@
+{
+  "captured_at_utc": "2026-12-27T04:52:39.271869+00:00",
+  "git_head": "c4a94a7402ee029fb996fffa0d730836bdd7de00",
+  "python": "3.13.9",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "input_text": "Merry Christmas",
+  "matrix_sha256": "07e313ca2a5bf28f33a1f3c5c599a9a573c22c55695356c8080dd78bfba7f0f7",
+  "matrix_writeable": false,
+  "e01": {
+    "automatic_plan": "1 / L",
+    "capacity_error": "CAPACITY_EXCEEDED: Input is 15 bytes. The selected settings allow at most 14 bytes. Shorten the text or change version/ECC. Manual choices have not been changed."
+  },
+  "e02": {
+    "mask_candidates": 8,
+    "summary": "Recommended: Mask 2 · 1069 points\nLowest of all eight scores; 15 points below runner-up Mask 4.\nGenerator used Mask 2.",
+    "selected_mask": 2
+  },
+  "e03": {
+    "step_view_count": 25,
+    "trace_steps": 25
+  },
+  "e04": {
+    "preset": "colorblind_safe",
+    "preset_summary": "Color-blind safe preset. Contrast 15.4:1.\nRisk level: LOW.",
+    "preset_risk": "LOW",
+    "styled_risk": "MEDIUM",
+    "styled_fixes": [
+      "Clear the frame option or keep other content away from the QR code.",
+      "Use a light picture, clear the background, or scan the saved PNG with a phone before sharing."
+    ],
+    "export": "evidence/integration/walkthrough/08_e04_styled_export.png",
+    "zxing_decoded_text": "Merry Christmas",
+    "zxing_decode_ok": true
+  },
+  "e06": {
+    "decoded_text": "Merry Christmas"
+  },
+  "e05": {
+    "logged_attempts": 3
+  },
+  "screenshots": {
+    "01_launch": "evidence/integration/walkthrough/01_launch_generate.png",
+    "02_e01_auto": "evidence/integration/walkthrough/02_e01_version_ecc.png",
+    "03_e01_capacity": "evidence/integration/walkthrough/03_e01_capacity_reject.png",
+    "04_e02_masks": "evidence/integration/walkthrough/04_e02_mask_analysis.png",
+    "05_e03_steps": "evidence/integration/walkthrough/05_e03_step_guide.png",
+    "06_e04_preset": "evidence/integration/walkthrough/06_e04_preset.png",
+    "07_e04_warning": "evidence/integration/walkthrough/07_e04_background_warning.png",
+    "08_e04_export": "evidence/integration/walkthrough/08_e04_styled_export.png",
+    "09_e06_read": "evidence/integration/walkthrough/09_e06_read_qr.png",
+    "10_e05_stats": "evidence/integration/walkthrough/10_e05_statistics.png",
+    "11_information": "evidence/integration/walkthrough/11_information.png"
+  }
+}

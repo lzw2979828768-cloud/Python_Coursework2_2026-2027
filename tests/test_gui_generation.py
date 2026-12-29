@@ -61,9 +61,9 @@ class GUIGenerationTests(unittest.TestCase):
             self.panel.text_input.setPlainText(text)
             self.assertIn(f"{len(text.encode('iso-8859-1'))} / 17", self.panel.byte_hint.text())
             self.assertEqual(self.panel.input_text(), text)
-        self.panel.text_input.setPlainText("中文")
+        self.panel.text_input.setPlainText("\u4e2d\u6587")
         self.assertIn("U+4E2D", self.panel.byte_hint.text())
-        self.assertEqual(self.panel.input_text(), "中文")
+        self.assertEqual(self.panel.input_text(), "\u4e2d\u6587")
         self.service.generate_qr.assert_not_called()
 
     def test_generate_uses_gui_request_and_displays_the_actual_result(self):
@@ -81,7 +81,8 @@ class GUIGenerationTests(unittest.TestCase):
         self.assertEqual(data.shape, (29, 29))
         np.testing.assert_array_equal(data[4:-4, 4:-4], result.matrix)
         self.assertIn("Completed steps: 25", self.panel.details_label.text())
-        self.assertIn(request.request_id, self.panel.details_label.text())
+        self.assertNotIn(request.request_id, self.panel.details_label.text())
+        self.assertIn("Submitted text:", self.panel.details_label.text())
 
     def test_draft_changes_clear_and_revert_do_not_regenerate_or_save_old_input(self):
         result = self.generate()
@@ -106,7 +107,7 @@ class GUIGenerationTests(unittest.TestCase):
         self.service.generate_qr.assert_called_once()
 
     def test_failed_requests_remove_old_image_and_preserve_real_partial_steps(self):
-        for text, code, steps in (("", "EMPTY_INPUT", 0), ("中文", "UNSUPPORTED_CHARACTER", 0),
+        for text, code, steps in (("", "EMPTY_INPUT", 0), ("\u4e2d\u6587", "UNSUPPORTED_CHARACTER", 0),
                                   ("Sugarplum_Fairy_Nightmare", "CAPACITY_EXCEEDED", 1)):
             with self.subTest(code=code):
                 self.generate("known")
@@ -117,7 +118,7 @@ class GUIGenerationTests(unittest.TestCase):
                 self.assertEqual(self.panel.state, "failure")
                 self.assertIn(code, self.panel.status_label.text())
                 self.assertTrue(self.panel.status_label.text().isascii())
-                self.assertFalse(result.error_message.isascii())
+                self.assertTrue(result.error_message.isascii())
                 self.assertIn(f"Completed steps: {steps}", self.panel.details_label.text())
                 self.assertEqual(self.panel.input_text(), text)
                 self.assertFalse(self.panel.save_button.isEnabled())
@@ -154,12 +155,12 @@ class GUIGenerationTests(unittest.TestCase):
         self.assertTrue(self.panel.warning_label.text())
         self.assertTrue(self.panel.warning_label.text().isascii())
         self.assertIn("only whitespace", self.panel.warning_label.text())
-        self.assertFalse(result.warnings[0].isascii())
+        self.assertTrue(result.warnings[0].isascii())
         self.assertTrue(self.panel.save_button.isEnabled())
 
     def test_log_failure_does_not_break_generation_or_duplicate_logging(self):
         logger = Mock()
-        logger.append_attempt.return_value = LogStatus("failed", "LOG_WRITE_FAILED", "日志写入失败")
+        logger.append_attempt.return_value = LogStatus("failed", "LOG_WRITE_FAILED", "Log write failed")
         self.panel.service = Mock(wraps=QRService(usage_logger=logger))
         result = self.generate()
         self.assertTrue(result.generation_success)
@@ -167,7 +168,7 @@ class GUIGenerationTests(unittest.TestCase):
         self.assertIn("Usage log could not be written", self.panel.warning_label.text())
         self.assertTrue(self.panel.warning_label.text().isascii())
         self.assertEqual(self.panel.warning_label.text().count("Usage log could not be written"), 1)
-        self.assertEqual(result.logging_status.message, "日志写入失败")
+        self.assertEqual(result.logging_status.message, "Log write failed")
         self.assertTrue(self.panel.save_button.isEnabled())
         logger.append_attempt.assert_called_once()
         self.panel.service.generate_qr.assert_called_once()
@@ -282,6 +283,35 @@ class GUIGenerationTests(unittest.TestCase):
         self.assertEqual(scroll.verticalScrollBar().maximum(), 0)
         self.assertTrue(self.panel.generate_button.isVisible())
         self.assertTrue(self.panel.save_button.isVisible())
+
+    def test_group_01_is_a_shared_translucent_watermark_not_a_header_label(self):
+        from PyQt5.QtCore import QRect, Qt
+        from PyQt5.QtWidgets import QFrame, QLabel
+        from qr_app.presentation.watermark import GroupWatermark
+
+        self.window.show()
+        self.app.processEvents()
+        header = self.window.centralWidget().findChild(QFrame, "appHeader")
+        header_labels = [label.text() for label in header.findChildren(QLabel)]
+        self.assertNotIn("Group 01", header_labels)
+        self.assertEqual(len(self.window.header_logos), 2)
+        for logo in self.window.header_logos:
+            self.assertTrue(logo.isVisible())
+
+        watermark = self.window.findChild(GroupWatermark, "groupWatermark")
+        self.assertIsNotNone(watermark)
+        self.assertEqual(watermark.TEXT, "Group 01")
+        self.assertEqual(watermark.parent(), self.window.sidebar)
+        self.assertTrue(watermark.testAttribute(Qt.WA_TransparentForMouseEvents))
+        self.assertEqual(watermark.focusPolicy(), Qt.NoFocus)
+        expected = QRect(0, self.window.sidebar.height() - GroupWatermark.GRADIENT_HEIGHT,
+                         self.window.sidebar.width(), GroupWatermark.GRADIENT_HEIGHT)
+        self.assertEqual(watermark.geometry(), expected)
+        for index in range(self.window.tabs.count()):
+            self.window.tabs.setCurrentIndex(index)
+            self.app.processEvents()
+            self.assertIs(self.window.findChild(GroupWatermark, "groupWatermark"), watermark)
+            self.assertEqual(watermark.geometry(), expected)
 
 
 class GUIEntryTests(unittest.TestCase):

@@ -96,10 +96,6 @@ class ReadPanel(QWidget):
         heading.setSpacing(8)
         self.header_row = QBoxLayout(QBoxLayout.LeftToRight)
         self.header_row.addWidget(_label("Read QR", name="pageTitle"), stretch=1)
-        badge = _label("Import  ·  local decode", name="modeBadge")
-        badge.setWordWrap(False)
-        badge.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        self.header_row.addWidget(badge)
         heading.addLayout(self.header_row)
         heading.addWidget(_label("Open an existing QR image and read the text it contains.",
                                  name="subtitle"))
@@ -247,6 +243,10 @@ class ReadPanel(QWidget):
         finally:
             self.busy = False
             self._update_controls()
+            # Zhang Yuehan (2026-12-26): disabling Choose image during loading
+            # can move keyboard focus onto Reading rules and light up its border.
+            if self.rules_button.hasFocus():
+                self.setFocus(Qt.OtherFocusReason)
 
     def _show_result(self, result, path):
         self.last_result = result

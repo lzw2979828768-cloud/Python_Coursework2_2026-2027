@@ -101,7 +101,7 @@ def build_matrix(
         _place_finder(modules, reserved, top, left)
     if trace is not None:
         trace.record(
-            "matrix.finder_patterns", "定位与分隔图案", "放置三个定位图案及白色分隔区。",
+            "matrix.finder_patterns", "Place finder patterns and separators", "Place three 7x7 finder patterns and their white separators.",
             PayloadType.MATRIX, modules,
         )
 
@@ -111,8 +111,8 @@ def build_matrix(
         reserved[16:21, 16:21] = True
     if trace is not None:
         trace.record(
-            "matrix.alignment_patterns", "对齐图案",
-            "V1 无对齐图案。" if plan.version == 1 else "V2 在 (18, 18) 放置一个对齐图案。",
+            "matrix.alignment_patterns", "Place alignment patterns",
+            "Version 1 has no alignment pattern." if plan.version == 1 else "Version 2 places one alignment pattern at (18, 18).",
             PayloadType.MATRIX, modules,
         )
 
@@ -124,19 +124,19 @@ def build_matrix(
         reserved[coordinate, 6] = True
     if trace is not None:
         trace.record(
-            "matrix.timing_patterns", "时序图案", "沿第 6 行与第 6 列放置交替时序模块。",
+            "matrix.timing_patterns", "Place timing patterns", "Place alternating timing modules along row 6 and column 6.",
             PayloadType.MATRIX, modules,
         )
 
     _reserve_format_and_dark(modules, reserved)
     if trace is not None:
         trace.record(
-            "matrix.function_regions", "功能区完成",
-            "固定深色模块已放置；两份格式信息共 30 个位置已预留为白色。",
+            "matrix.function_regions", "Complete function regions",
+            "Place the fixed dark module and reserve 30 positions for two format-information copies.",
             PayloadType.MATRIX, modules,
         )
         trace.record(
-            "matrix.reserved_mask", "保留区标记", "True 表示数据落位和掩码必须跳过的模块。",
+            "matrix.reserved_mask", "Mark reserved regions", "True marks modules that data placement and masking must skip.",
             PayloadType.MATRIX, reserved,
         )
 
@@ -148,8 +148,8 @@ def build_matrix(
     layout = MatrixLayout(modules=modules, reserved_mask=reserved, version=plan.version)
     if trace is not None:
         trace.record(
-            "matrix.data_placed", "数据落位完成",
-            f"已将全部 {len(bitstream)} 位放入非保留区；当前为未掩码布局。",
+            "matrix.data_placed", "Place the data bit stream",
+            f"Placed all {len(bitstream)} bits into non-reserved modules. The layout is not yet masked.",
             PayloadType.MATRIX, layout.modules,
         )
     return layout

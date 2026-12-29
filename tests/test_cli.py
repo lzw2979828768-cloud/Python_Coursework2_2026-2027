@@ -15,7 +15,7 @@ import numpy as np
 from qr_app.errors import ArtifactSaveError, QRContractError
 from qr_app.models import LogState, LogStatus, PayloadType, PenaltyBreakdown, QRRequest, TraceStep
 from qr_app.presentation.cli import main
-from qr_app.presentation.trace_export import matrix_text, render_report, save_report
+from qr_app.presentation.trace_export import mask_pattern_text, matrix_text, render_report, save_report
 from qr_app.service import QRService
 
 
@@ -71,7 +71,7 @@ class CLITests(unittest.TestCase):
             path = Path(directory) / "cancelled.txt"
             code, output, errors, service = self.invoke(["--steps-out", str(path)], "0\n")
             self.assertEqual((code, errors), (0, ""))
-            self.assertIn("已退出", output)
+            self.assertIn("Exited.", output)
             self.assertNotIn("Request ID:", output)
             service.generate_qr.assert_not_called()
             self.assertFalse(path.exists())
@@ -79,8 +79,8 @@ class CLITests(unittest.TestCase):
     def test_invalid_menu_choices_retry_without_accepting_requests(self):
         code, output, errors, service = self.invoke([], "\nwrong\n3\n 1 \nknown\n")
         self.assertEqual(code, 0)
-        self.assertEqual(errors.count("无效选项"), 3)
-        self.assertIn("多行输入", output)
+        self.assertEqual(errors.count("Invalid option"), 3)
+        self.assertIn("Multiple lines", output)
         service.generate_qr.assert_called_once()
         self.assertEqual(service.generate_qr.call_args.args[0].text, "known")
 
@@ -203,7 +203,7 @@ class CLITests(unittest.TestCase):
         logger.append_attempt.return_value = LogStatus(LogState.WRITTEN)
         service = Mock(wraps=QRService(usage_logger=logger))
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "步骤.txt"
+            path = Path(directory) / "steps.txt"
             code, output, errors, _ = self.invoke(
                 ["--text", "known", "--show-steps", "--steps-out", str(path)], service=service)
             self.assertEqual((code, errors), (0, ""))
@@ -233,6 +233,24 @@ class CLITests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("CAPACITY_EXCEEDED", errors)
             self.assertIn("Captured steps: 1", path.read_text(encoding="utf-8"))
+
+    def test_report_shows_mask_pattern_grid_next_to_mask_step(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "steps.txt"
+            code, _, errors, _ = self.invoke(["--text", "known", "--steps-out", str(path)])
+            self.assertEqual((code, errors), (0, ""))
+            report = path.read_text(encoding="utf-8")
+            self.assertIn("Captured steps: 25", report)
+            marker = "Mask pattern 0 (21x21, 1 = flip where the module is not reserved):"
+            self.assertIn(marker, report)
+            section = report.split("[23] mask0.applied", 1)[1].split("[24] mask0.format_bits", 1)[0]
+            self.assertIn(marker, section)
+            expected = mask_pattern_text(21)
+            self.assertIn(expected, section)
+            rows = expected.splitlines()
+            self.assertEqual(len(rows), 21)
+            self.assertEqual(rows[0], "1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1")
+            self.assertEqual(rows[1], "0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0")
 
     def test_explicit_overwrite_replaces_report_without_regeneration(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -281,7 +299,7 @@ class CLITests(unittest.TestCase):
         service.generate_qr.return_value = QRService(version_selector=None).generate_qr(QRRequest("known"))
         service.generate_qr.return_value = replace(service.generate_qr.return_value,
             generation_success=False, matrix=None, error_code="INTERNAL_GENERATION_ERROR",
-            error_message="内部错误")
+            error_message="Internal error")
         code, _, errors, _ = self.invoke(["--text", "known"], service=service)
         self.assertEqual(code, 4)
         self.assertIn("INTERNAL_GENERATION_ERROR", errors)
@@ -343,7 +361,7 @@ class TraceExportTests(unittest.TestCase):
 
     def test_nested_scores_and_mappings_are_serializable(self):
         request = QRRequest("known")
-        step = TraceStep("test.score", "评分", "测试数据", PayloadType.SCORES,
+        step = TraceStep("test.score", "Score", "Test data", PayloadType.SCORES,
                          {0: PenaltyBreakdown(1, 2, 3, 4, 10)})
         result = replace(QRService().generate_qr(request), trace_steps=(step,))
         report = render_report(request, result)
@@ -361,11 +379,11 @@ class TraceExportTests(unittest.TestCase):
     def test_save_utf8_lf_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "steps.txt"
-            self.assertEqual(save_report("字符\nñ\n", path), path.resolve())
-            self.assertEqual(path.read_bytes(), "字符\nñ\n".encode("utf-8"))
+            self.assertEqual(save_report("text\nñ\n", path), path.resolve())
+            self.assertEqual(path.read_bytes(), "text\nñ\n".encode("utf-8"))
             with self.assertRaises(ArtifactSaveError):
                 save_report("replacement", path)
-            self.assertEqual(path.read_bytes(), "字符\nñ\n".encode("utf-8"))
+            self.assertEqual(path.read_bytes(), "text\nñ\n".encode("utf-8"))
             save_report("replacement\n", path, overwrite=True)
             self.assertEqual(path.read_bytes(), b"replacement\n")
             self.assertEqual(list(Path(directory).iterdir()), [path])
@@ -430,7 +448,7 @@ class EntryPointTests(unittest.TestCase):
         process = self.run_cli(["--stdin"], text.encode("utf-8"))
         self.assertEqual(process.returncode, 0)
         output = process.stdout.decode("utf-8")
-        self.assertNotIn("请选择输入方式", output)
+        self.assertNotIn("Choose an input method", output)
         line = next(line for line in output.splitlines() if line.startswith("Input (JSON): "))
         self.assertEqual(json.loads(line.removeprefix("Input (JSON): ")), text)
 

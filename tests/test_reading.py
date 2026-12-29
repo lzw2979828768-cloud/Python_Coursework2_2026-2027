@@ -142,7 +142,7 @@ class ReadPanelTests(unittest.TestCase):
 
     def test_read_page_sits_directly_under_generate(self):
         names = [button.accessibleName() for button in self.window.sidebar.buttons]
-        self.assertEqual(names, ["Generate QR", "Read QR", "Information", "Statistics"])
+        self.assertEqual(names, ["Generate QR", "Read QR", "Statistics", "Information"])
         self.assertEqual(self.window.tabs.count(), 4)
         self.window.sidebar.buttons[1].click()
         self.assertIs(self.window.tabs.currentWidget(), self.window.read_scroll)
@@ -154,8 +154,8 @@ class ReadPanelTests(unittest.TestCase):
         window = self.window_class(service=QRService(mask_selector=select_mask))
         try:
             names = [button.accessibleName() for button in window.sidebar.buttons]
-            self.assertEqual(names, ["Generate QR", "Read QR", "Information",
-                                     "Mask Analysis", "Statistics"])
+            self.assertEqual(names, ["Generate QR", "Read QR", "Mask Analysis",
+                                     "Statistics", "Information"])
             self.assertEqual(window.tabs.count(), 5)
             self.assertEqual(window.tabs.tabText(1), "Read QR")
             window.sidebar.buttons[1].click()

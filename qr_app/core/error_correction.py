@@ -70,8 +70,8 @@ def build_final_codewords(
     if trace is not None:
         for block_id, block in enumerate(data_blocks, 1):
             trace.record(
-                f"ecc.block_{block_id}.data", f"数据分块 {block_id}",
-                f"按编码计划取得 {len(block)} 个数据码字。",
+                f"ecc.block_{block_id}.data", f"Reed-Solomon data block {block_id}",
+                f"Take {len(block)} data codewords according to the encoding plan.",
                 PayloadType.CODEWORDS, block,
             )
 
@@ -89,21 +89,21 @@ def build_final_codewords(
         ecc_blocks.append(parity)
         if trace is not None:
             trace.record(
-                f"ecc.block_{block_id}.parity", f"纠错分块 {block_id}",
-                f"在 GF(256) 上生成 {len(parity)} 个 Reed-Solomon 纠错码字。",
+                f"ecc.block_{block_id}.parity", f"Reed-Solomon parity block {block_id}",
+                f"Generate {len(parity)} Reed-Solomon parity codewords over GF(256).",
                 PayloadType.CODEWORDS, parity,
             )
 
     interleaved_data = _interleave_blocks(data_blocks)
     if trace is not None:
         trace.record(
-            "ecc.interleaved_data", "数据码字交织", "逐列读取各数据块，跳过已耗尽的短块。",
+            "ecc.interleaved_data", "Interleave data codewords", "Read data blocks column by column, skipping exhausted short blocks.",
             PayloadType.CODEWORDS, interleaved_data,
         )
     interleaved_ecc = _interleave_blocks(tuple(ecc_blocks))
     if trace is not None:
         trace.record(
-            "ecc.interleaved_parity", "纠错码字交织", "逐列读取各纠错块。",
+            "ecc.interleaved_parity", "Interleave Reed-Solomon parity", "Read parity blocks in the same column order.",
             PayloadType.CODEWORDS, interleaved_ecc,
         )
     interleaved_codewords = interleaved_data + interleaved_ecc
@@ -111,15 +111,15 @@ def build_final_codewords(
         raise ValueError("Final codeword count disagrees with the plan")
     if trace is not None:
         trace.record(
-            "ecc.final_codewords", "最终码字", "交织后的数据码字在前，纠错码字在后。",
+            "ecc.final_codewords", "Combine data and correction codewords", "Interleaved data comes first and interleaved parity follows.",
             PayloadType.CODEWORDS, interleaved_codewords,
         )
 
     remainder_bits = (0,) * plan.remainder_bits
     if trace is not None:
         trace.record(
-            "ecc.remainder_bits", "版本余数位",
-            f"码字序列之后追加 {plan.remainder_bits} 个零；它们不参与 RS 编码。",
+            "ecc.remainder_bits", "Append Version 2 remainder bits",
+            f"Append {plan.remainder_bits} zero bits after the codeword stream. They do not take part in RS encoding.",
             PayloadType.BITS, remainder_bits,
         )
     bitstream = tuple(
@@ -130,7 +130,7 @@ def build_final_codewords(
     final = FinalCodewords(interleaved_codewords, bitstream)
     if trace is not None:
         trace.record(
-            "ecc.bitstream", "最终位流", f"已生成含余数位的 {len(bitstream)} 位位流。",
+            "ecc.bitstream", "Create the final bit stream", f"Created a {len(bitstream)}-bit stream including remainder bits.",
             PayloadType.BITS, final.bitstream,
         )
     return final

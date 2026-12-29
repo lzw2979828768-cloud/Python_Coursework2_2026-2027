@@ -1,8 +1,25 @@
-# 个人扩展模块
+# Personal extension modules
 
-- `version_selector.py`：E01版本/ECC选择及容量查询已实现，用户负责；正式GUI/CLI已装配。用法见[选择器说明](../../docs/version_selector.md)。
-- `mask_selector.py`：E02八掩码及评分已接入，同伴交付。
-- E03分步教学模块待交付；现有真实TraceStep可供消费。
-- E06图片读取已在`qr_app/reading.py`实现并接入，同伴交付。
+Confirmed team ownership (updated 2026-12-25):
 
-当前不选择E04/E05。模块存在不等于入口已启用：只有显式注入QRService才报告对应capabilities。真实姓名/学号由成员补齐，实际贡献如实记录。
+| Member | Personal extension | Module / page | Status |
+|---|---|---|---|
+| lzw | E01 Version and error correction level | `version_selector.py`, CLI/GUI controls | Integrated |
+| ymr | E02 Eight masks and penalty scoring | `mask_selector.py`, Mask Analysis | Integrated |
+| Zhang Yuehan | E03 Step-by-step teaching guide | `step_explainer.py`, `steps_panel.py` | Integrated |
+| Zhang Yuehan | E04 Accessible appearance customisation | `appearance.py`, `appearance_panel.py` | Integrated |
+| ZhangTaocheng | E05 Usage log and statistics | `usage_log.py`, `usage_stats.py`, `stats_panel.py` | Integrated |
+| ZhangTaocheng | E06 QR image reading | `qr_app/reading.py`, Read QR | Integrated |
+
+Two members chose to implement two extensions each. Each extension has its own independent module, tests and evidence. With all six extensions integrated, Group 01 has completed the full basic and extended functionality.
+
+## Module notes
+
+- `version_selector.py`: E01 version/ECC selection and capacity queries. Wired into CLI and GUI.
+- `mask_selector.py`: E02 eight masks, N1–N4 scoring and automatic or manual selection. Wired into CLI and GUI.
+- `step_explainer.py`: E03 step-by-step teaching views built from real `QRResult.trace_steps`. Display-only; never regenerates data. Wired into the desktop **Step Guide** page.
+- `appearance.py`: E04 accessible presets, contrast checks and styled PNG rendering. Display-only; never modifies `QRResult.matrix`. Wired into the desktop **Appearance** page.
+- `qr_app/reading.py`: E06 image decoding support, delegated to `zxing-cpp`.
+- `qr_app/usage_log.py` and `qr_app/usage_stats.py`: E05 local CSV logging and pandas summaries.
+
+Module presence alone does not enable a capability in `QRService`. The desktop startup file `qr_app/presentation/gui.py` explicitly enables the final integrated application pages.

@@ -42,6 +42,12 @@ def matrix_text(matrix: np.ndarray) -> str:
     return "\n".join(" ".join(str(int(module)) for module in row) for row in matrix)
 
 
+def mask_pattern_text(size: int) -> str:
+    """Render Mask 0's 21x21 condition grid, 1 where (row + col) is even."""
+    rows, cols = np.indices((size, size))
+    return matrix_text(((rows + cols) % 2 == 0).astype(np.uint8))
+
+
 def render_summary(request: QRRequest, result: QRResult) -> str:
     lines = [
         f"Request ID: {request.request_id}",
@@ -101,6 +107,11 @@ def render_report(request: QRRequest, result: QRResult) -> str:
         if isinstance(payload, np.ndarray):
             lines.append(f"dtype={payload.dtype}, shape={payload.shape}")
             lines.append(matrix_text(payload))
+            if step.step_id == "mask0.applied" and result.plan is not None:
+                size = result.plan.matrix_size
+                lines.append("")
+                lines.append(f"Mask pattern 0 ({size}x{size}, 1 = flip where the module is not reserved):")
+                lines.append(mask_pattern_text(size))
         elif isinstance(payload, bytes):
             lines.append(f"Codewords ({len(payload)} bytes, hex): {payload.hex(' ').upper()}")
         elif step.payload_type == "bits":
@@ -128,9 +139,9 @@ def save_report(report: str, path: str | Path, *, overwrite: bool = False) -> Pa
             temporary = None
         return target
     except FileExistsError:
-        raise ArtifactSaveError("步骤报告已存在；如需替换，请使用 --overwrite。") from None
+        raise ArtifactSaveError("The step report already exists; use --overwrite to replace it.") from None
     except (OSError, ValueError, UnicodeError):
-        raise ArtifactSaveError("步骤报告保存失败；请检查路径、父目录和写入权限。") from None
+        raise ArtifactSaveError("Could not save the step report; check the path, parent directory and write permissions.") from None
     finally:
         if temporary is not None:
             try:

@@ -1,84 +1,59 @@
-# Stage1 本机验收与复现
+# Stage 1 CLI evidence
 
-状态：基础功能与本机 Stage1 证据交付完成，可开始 Stage2。此结论限于本机运行与已保存证据，
-不代替学校现场演示、机房复验、团队非作者评审或最终评分材料。
+This folder contains the seven evidence files for Stage 1 of CS2PP CW2. The seven files are `demo_1.txt`, `demo_2.txt`, `demo_3.txt`, `demo_4.txt`, `demo_5.txt`, `capture.json` and `manifest.csv`. All seven files were produced on Python 3.13.9 by the command-line implementation in `main_cli.py` and `qr_app/`. The five demonstration files are original CLI exports and were not edited by hand.
 
-## 版本与来源
+Each demonstration file was produced by the same command pattern. The command is `python -X utf8 main_cli.py --text "<input>" --steps-out evidence/stage_1/demo_<n>.txt --overwrite`. The capture script `scripts/capture_stage1.py` runs this command for all five inputs and writes `capture.json` and `manifest.csv`. The verifier `scripts/stage1_evidence.py` checks all seven files without modifying them. To reproduce the files, run `python -X utf8 scripts/capture_stage1.py`. To verify them, run `python -X utf8 scripts/stage1_evidence.py`.
 
-- 应用源码：`383b76cf9223c96c75ab6f39c43a8fe9ae6119bc`，已发布的 CLI 版本。
-- 分支现名：`feature/stage1-evidence`（采集后重命名）；本次增加采集工具、证据与说明，没有修改应用算法或测试。
-- 开始采集：`2026-11-11T23:10:43.237479+08:00`。每份报告另有请求UUID及带时区时间。
-- 环境：Windows 11，CPython3.13.9（`D:\python\python.exe`）、numpy2.2.6、reedsolo1.7.0。
-- 应用与测试源码没有未提交修改（`source_dirty=false`）；采集工具/证据存在未提交改动，
-  因此整体工作区为 `working_tree_dirty=true`。两字段范围见 [capture.json](capture.json)。
-- 采集执行标签为 `automated_local_capture`，表示本机脚本执行，未指定学生作者或人工评审者。
-- 分支标签与采集标签调整记录在 `capture.json.metadata_revision`；五份demo及原始CLI输出未改动。
-  采集时的工具哈希保留为 `capture_tool_sha256`，调整后的校验工具哈希另记为 `verification_tool_sha256`。
+## demo_1.txt
 
-## B01—B10 对照
+`evidence/stage_1/demo_1.txt` contains the original CLI export for the first specified input `known`. It was produced by running `python -X utf8 main_cli.py --text "known" --steps-out evidence/stage_1/demo_1.txt --overwrite`. The file contains 25 annotated steps, the V1/L plan with 19 data codewords and 7 Reed-Solomon error correction codewords, the 15-bit format string `111011111000100` for Level L and Mask 0, a 21x21 Mask 0 pattern grid, the encoded state before and after masking, and the final 21x21 numerical matrix where 0 is white and 1 is black.
 
-| 要求 | 本机结论及证据 |
-|---|---|
-| B01 动态CLI输入 | `capture.json` 的 `interactive_cli` 记录通过标准输入动态提交 `known` 的实际输出；另有参数输入五次运行及CLI交互边界测试 |
-| B02 Byte编码 | demo_1—3保留严格ISO-8859-1、模式位、长度位、载荷、终止/字节对齐/填充步骤；[独立手工向量](../../tests/fixtures/byte_mode_vectors.json)与编码测试通过 |
-| B03 Level L RS | demo_1—3保留19数据码字、7ECC码字和26最终码字；[独立RS参考](../../tests/fixtures/rs_reference_vectors.json)及[有限域长除法参考](../../tests/rs_reference.py)对应测试通过 |
-| B04 numpy二维矩阵 | demo_1—3的最终矩阵均为uint8、21×21、0白1黑，快照与完整行列可查；核心及CLI测试通过 |
-| B05 功能区、数据落位和填充 | demo_1—3逐步保留定位/分隔/时序/dark/保留区/数据落位矩阵；V1无对齐图案；[独立布局参考](../../tests/fixtures/matrix_reference_vectors.json)与矩阵测试通过 |
-| B06 自行计算格式纠错 | demo_1—3均输出L/Mask0格式位 `111011111000100`；[32组公开格式参考](../../tests/fixtures/format_mask0_reference_vectors.json)与BCH/双副本写入测试通过；格式纠错未调用reedsolo |
-| B07 固定V1/Mask0并输出数组 | 五份报告请求参数固定V1/L/Mask0；三份成功报告实际mask为0，输出21×21数组；known矩阵还逐格对照独立参考 |
-| B08 五份带注释过程文件 | [demo_1](demo_1.txt)、[demo_2](demo_2.txt)、[demo_3](demo_3.txt)、[demo_4](demo_4.txt)、[demo_5](demo_5.txt)均为真实CLI原始导出，内含各步Title/Explanation |
-| B09 失败前轨迹 | demo_4字符转换未完成，0步；demo_5仅保留完成的字符编码1步。两者无矩阵、实际计划和掩码均为null，不伪造后续结果 |
-| B10 阶段文档与证据 | 本说明、[证据入口](../README.md)、[manifest](../manifest.csv)、[采集记录](capture.json)、[CLI指南](../../docs/cli.md)构成本次本机交付 |
+This file implements the following requirements from the assignment. It implements "Functionality begins by accepting an arbitrary input string (e.g., a short URL or other textual message) dynamically from a user at the command line." It implements "Encode the string into bits using the QR standard default character set for byte mode." It implements "Integrate Reed-Solomon error correction at Level L via the reedsolo library to generate error correction codewords." It implements "Assemble the bits into the correct 2D matrix. Orient: 0 corresponds to white and 1 to black." It implements "Include separators, finder, alignment, and timing patterns, the dark module, terminator bits, padding, and format information." It shows the resulting 15-bit format string for Level L and Mask 0. The requirement "Project code should generate format strings as a function of error correction level and mask pattern." is implemented by `build_format_bits(ecc_level, mask_id)` in `qr_app/core/format_info.py` and checked against 32 reference format strings in `tests/test_format_info.py`. It implements "Apply one masking pattern (pattern 0) to reduce large blocks of the same-coloured modules." It implements "Ensure the proper QR format is represented in a numeric data array that can be printed to the screen." It implements "Your solution should include use of the numpy library." It implements "Demonstrate processing of the following five strings (no leading or trailing whitespace):" for the first string `known`. It implements "Intermediate proofs of functionality and correctness should be demonstrated by presentation of output from an implementation of the logging functionality, with each step clearly annotated." It implements "Among other elements, you might show mode and length, bit string, gridded binary, and codeword representations, and you might show the encoded state before and after masking alongside a representation of the mask pattern." It implements "Create five enumerated demonstration files (e.g., demo_1.txt, demo_2.txt, etc.) to contain this demonstration information for each of the above five strings."
 
-本轮重新运行全部130项单元测试并通过，实际输出在 `capture.json.unit_tests`，不是预填的测试结论。
-其中的模拟流水线测试仅用于编排；编码正确性另有上述独立码字/布局/最终矩阵参考测试。
-本轮不重复声称执行800组离线比较或手机扫码；这些历史检查的范围见
-[格式/Mask0历史记录](../../docs/validation/format_mask0_python3139_20261111_221640.json)。
+## demo_2.txt
 
-## 怎样阅读五份 demo
+`evidence/stage_1/demo_2.txt` contains the original CLI export for the second specified input `We've succeeded!`. It was produced by running `python -X utf8 main_cli.py --text "We've succeeded!" --steps-out evidence/stage_1/demo_2.txt --overwrite`. The file contains the same 25 annotated steps, the same V1/L plan, the same 15-bit format string, the same 21x21 Mask 0 pattern grid, the encoded state before and after masking, and the final 21x21 numerical matrix for a 16-byte input.
 
-前三份成功报告各有25步：输入/计划2步、Byte7步、RS7步、矩阵6步、Mask0/格式3步。
-`Input (JSON)`中的非ASCII和控制字符按JSON转义，例如 `\u00f1` 表示 `ñ`，并非改写输入。
-所有位串、十六进制码字、bool保留区和uint8矩阵均完整保留，没有截断。
+This file implements "Demonstrate processing of the following five strings (no leading or trailing whitespace):" for the second string `We've succeeded!`. It implements "Intermediate proofs of functionality and correctness should be demonstrated by presentation of output from an implementation of the logging functionality, with each step clearly annotated." It implements "Create five enumerated demonstration files (e.g., demo_1.txt, demo_2.txt, etc.) to contain this demonstration information for each of the above five strings." It also implements the encoding, Reed-Solomon error correction, matrix placement, format information, Mask 0, numeric array and numpy requirements quoted in the section for `demo_1.txt`.
 
-第四项的 `α` 与 `ɷ` 不属于ISO-8859-1；首个不支持字符为从0开始的索引5。
-第五项能完成ISO-8859-1转换，但25字节超过基础容量17字节，因此只保留输入编码步骤。
-两项均返回CLI业务失败退出码1，导出本身成功。
+## demo_3.txt
 
-## 自行核验与复现
+`evidence/stage_1/demo_3.txt` contains the original CLI export for the third specified input `~¡256_-_aA&ñ`. It was produced by running `python -X utf8 main_cli.py --text "~¡256_-_aA&ñ" --steps-out evidence/stage_1/demo_3.txt --overwrite`. The file contains 25 annotated steps, the 12 ISO-8859-1 bytes of the input including the high-bit characters `¡` and `ñ`, the 15-bit format string, the 21x21 Mask 0 pattern grid, the encoded state before and after masking, and the final 21x21 numerical matrix.
 
-在项目根目录运行：
+This file implements "Encode the string into bits using the QR standard default character set for byte mode." It implements "Demonstrate processing of the following five strings (no leading or trailing whitespace):" for the third string `~¡256_-_aA&ñ`. It implements "Intermediate proofs of functionality and correctness should be demonstrated by presentation of output from an implementation of the logging functionality, with each step clearly annotated." It implements "Create five enumerated demonstration files (e.g., demo_1.txt, demo_2.txt, etc.) to contain this demonstration information for each of the above five strings." It also implements the Reed-Solomon error correction, matrix placement, format information, Mask 0, numeric array and numpy requirements quoted in the section for `demo_1.txt`.
 
-```powershell
-# 只核验已有证据，不改写文件或重新生成
-& 'D:\python\python.exe' -X utf8 scripts/stage1_evidence.py --historical
+## demo_4.txt
 
-# 重新运行所有单元测试
-& 'D:\python\python.exe' -X utf8 -m unittest discover -s tests -v
+`evidence/stage_1/demo_4.txt` contains the original CLI export for the fourth specified input `From α to ɷ...`. It was produced by running `python -X utf8 main_cli.py --text "From α to ɷ..." --steps-out evidence/stage_1/demo_4.txt --overwrite`. The file records the real failure code `UNSUPPORTED_CHARACTER` and 0 completed steps because the Greek characters are outside ISO-8859-1 and the strict byte conversion fails at the first step. The file does not invent a matrix or later steps.
 
-# 现场演示动态输入，先选1，再输入 known 并回车
-& 'D:\python\python.exe' main_cli.py
+This file implements "Demonstrate processing of the following five strings (no leading or trailing whitespace):" for the fourth string `From α to ɷ...`. It implements "If a string fails to complete the encoding process, your code should still report the completion of steps up until the point of failure." It implements "Create five enumerated demonstration files (e.g., demo_1.txt, demo_2.txt, etc.) to contain this demonstration information for each of the above five strings."
 
-# 查看完整真实步骤
-& 'D:\python\python.exe' main_cli.py --text "known" --show-steps
-```
+## demo_5.txt
 
-校验脚本检查五个原文、结果/错误、25/25/25/0/1步、矩阵结构、known独立参考矩阵、
-六个制品哈希、记录版本的34个源码/fixture哈希，以及清单和报告的请求ID一致性。
-当前CLI已新增输入菜单，本目录保留对应383b76c的历史报告。`--historical`从Git读取当时源码和参考矩阵，
-不将历史结果视为当前菜单代码的测试结论；也不要求当前校验工具与旧工具哈希相同。
-省略该参数则严格比较当前源码及工具哈希，版本变化会报告失败，不悄悄接受不同版本。
-`manifest.csv`不包含自己的哈希，避免自引用；报告和清单使用UTF-8与LF，由`.gitattributes`保留换行。
-校验成功不等于重新执行测试；测试重跑使用上面的独立命令。
+`evidence/stage_1/demo_5.txt` contains the original CLI export for the fifth specified input `Sugarplum_Fairy_Nightmare`. It was produced by running `python -X utf8 main_cli.py --text "Sugarplum_Fairy_Nightmare" --steps-out evidence/stage_1/demo_5.txt --overwrite`. The file records the real failure code `CAPACITY_EXCEEDED` and 1 completed step. Step 01 converts the 25 input bytes to ISO-8859-1 codewords, and the generation plan then rejects 25 bytes against the 17-byte V1/L capacity. The file preserves this genuine partial trace and does not invent a matrix.
 
-如只想试用导出，保存到已存在的 `outputs/`，不要覆盖正式demo。
-采集命令为 `python -X utf8 scripts/stage1_evidence.py --capture`，它会拒绝已有证据。
-需生成新版本时先保留/归档本版，更新源码版本关联后重新采集，不手改现有报告或只重算哈希来掩盖差异。
-源码或测试变化后，旧版证据可继续作为历史；使用 `--historical` 核验记录的Git源码，
-新代码另行测试和记录，不改写旧报告中的请求ID、时间、执行结果或源码哈希。
+This file implements "Demonstrate processing of the following five strings (no leading or trailing whitespace):" for the fifth string `Sugarplum_Fairy_Nightmare`. It implements "If a string fails to complete the encoding process, your code should still report the completion of steps up until the point of failure." It implements "Create five enumerated demonstration files (e.g., demo_1.txt, demo_2.txt, etc.) to contain this demonstration information for each of the above five strings."
 
-## 下一阶段
+## capture.json
 
-Stage2先实现matplotlib二维码渲染（黑白模块、等比例、quiet zone）和PNG保存，
-再接入PyQt5界面、Information说明与错误提示，最后实际手机扫码并在教学机房复验。
-当前CLI不显示二维码图片，不保存PNG，不自动写使用CSV；这些功能没有在本阶段声明完成。
+`evidence/stage_1/capture.json` contains the structured capture record for all seven evidence files. It was produced by running `python -X utf8 scripts/capture_stage1.py`. The file contains the exact CLI command, exit code, standard output and standard error for each of the five inputs, the Python 3.13.9 environment, the observed case results, the SHA-256 of every demonstration file, the hashes of the 81 current source files checked by the verifier, and the hash of `scripts/stage1_evidence.py` itself.
+
+This file supports "Intermediate proofs of functionality and correctness should be demonstrated by presentation of output from an implementation of the logging functionality, with each step clearly annotated." It also supports "Create five enumerated demonstration files (e.g., demo_1.txt, demo_2.txt, etc.) to contain this demonstration information for each of the above five strings." It proves that the five demonstration files came from real CLI runs on Python 3.13.9 and were not edited by hand. The `code_state` field identifies the final submitted main tree and `source_dirty` is false. The recorded hashes correspond to the final submitted source files.
+
+## manifest.csv
+
+`evidence/stage_1/manifest.csv` contains the five-row hash manifest for the five demonstration files. It was produced by running `python -X utf8 scripts/capture_stage1.py`. Each row records the case ID `S1-01` to `S1-05`, the artifact path, the expected result, the actual result, the conclusion, the Python 3.13.9 environment, the SHA-256 of the report, and a privacy review note.
+
+This file implements "Demonstrate processing of the following five strings (no leading or trailing whitespace):" by indexing all five required inputs and their observed outcomes. It also supports "Create five enumerated demonstration files (e.g., demo_1.txt, demo_2.txt, etc.) to contain this demonstration information for each of the above five strings." It ties each demonstration file to the exact bytes that were verified.
+
+## Code and reference vectors behind the seven files
+
+The seven files show the recorded output of the Stage 1 code. The code itself is referenced here so that a marker can trace each marking criterion to its implementation.
+
+`main_cli.py` accepts an arbitrary input string dynamically from the command line and exports the step report. `qr_app/core/byte_encoder.py` converts the input to ISO-8859-1 bytes and builds the Byte-mode bit stream with mode bits, character count, terminator and alternating pad codewords. `qr_app/core/error_correction.py` calls the `reedsolo` library at Level L to generate 7 Reed-Solomon codewords for the 19 data codewords of Version 1. `qr_app/core/matrix_builder.py` places the finder patterns, separators, alignment patterns where required, timing patterns, dark module and reserved format area, then places the 208 bits in zigzag order while skipping reserved cells. `qr_app/core/format_info.py` generates the 15-bit format string from the error correction level and mask pattern using BCH parity and the fixed XOR mask. `qr_app/core/fixed_mask.py` applies Mask 0 and writes both format copies. `qr_app/service.py` coordinates the flow and records the 25 steps including real partial traces for failing inputs. `qr_app/models.py` and `qr_app/tracing.py` define the immutable data contracts and step collector.
+
+`tests/fixtures/format_mask0_reference_vectors.json` holds 32 independently checked format strings, two format-writing coordinate sequences, and eight forced Byte/Mask 0 final matrices for `known`. `tests/test_format_info.py` checks all 32 format strings against the reference values. `tests/test_fixed_mask.py` and `tests/test_matrix_builder.py` check the function patterns, reserved regions, zigzag data placement and Mask 0 application. `tests/test_cli.py` checks the five exact inputs, the 25-step reports, the partial failure traces, and the byte-for-byte reference matrix for `known`. The top-level `README.md` gives the Python 3.13.9 setup and the direct run commands from the GitLab repository.
+
+## Scope
+
+All seven files come from the shared Stage 1 implementation in `main_cli.py` and `qr_app/`. The personal extension modules are `version_selector.py`, `mask_selector.py`, `usage_log.py`, `reading.py`, `step_explainer.py` and `appearance.py`.

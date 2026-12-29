@@ -6,7 +6,7 @@ import sys
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Open the QR Generator with V1/V2, L/M/Q/H, eight-mask selection and local statistics.")
+    parser = argparse.ArgumentParser(description="Open the QR Generator with V1/V2, L/M/Q/H, eight-mask selection, step guide, accessible appearance and local statistics.")
     parser.add_argument("--text", help="Prefill input without generating")
     parser.add_argument("--read-image", metavar="PATH",
                         help="Open Read QR and decode this image")
@@ -38,7 +38,8 @@ def main(argv=None):
     log = GenerationLog()
     service = QRService(version_selector=select_version, mask_selector=select_mask,
                         usage_logger=log)
-    window = MainWindow(service=service, usage_log=log)
+    window = MainWindow(service=service, usage_log=log,
+                        show_step_guide=True, show_appearance=True)
     if not args.offscreen:
         available = app.primaryScreen().availableGeometry()
         window.resize(max(window.minimumWidth(), min(window.width(), available.width() - 40)),

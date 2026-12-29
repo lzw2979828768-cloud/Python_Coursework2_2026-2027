@@ -36,7 +36,7 @@ class QRContractError(TypeError):
 
     code = ErrorCode.INVALID_REQUEST
 
-    def __init__(self, message: str = "请求结构或字段类型不符合公共契约。") -> None:
+    def __init__(self, message: str = "The request structure or field types violate the shared contract.") -> None:
         super().__init__(message)
         self.message = message
 
@@ -46,7 +46,7 @@ class ArtifactSaveError(Exception):
 
     code = ErrorCode.ARTIFACT_SAVE_FAILED
 
-    def __init__(self, message: str = "图像保存失败。") -> None:
+    def __init__(self, message: str = "Could not save the image.") -> None:
         super().__init__(message)
         self.message = message
 
@@ -56,6 +56,6 @@ class UsageReadError(Exception):
 
     code = ErrorCode.USAGE_READ_FAILED
 
-    def __init__(self, message: str = "使用记录读取失败。") -> None:
+    def __init__(self, message: str = "Could not read the usage log.") -> None:
         super().__init__(message)
         self.message = message

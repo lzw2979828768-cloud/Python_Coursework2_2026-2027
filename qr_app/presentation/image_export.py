@@ -33,9 +33,9 @@ def save_figure(figure: Figure, target_path: str | Path, *, overwrite: bool = Fa
     try:
         target = Path(target_path).resolve()
         if target.suffix.lower() != ".png":
-            raise ArtifactSaveError("请选择以 .png 结尾的文件名。")
+            raise ArtifactSaveError("Choose a filename ending in .png.")
         if not target.parent.is_dir() or target.is_dir():
-            raise ArtifactSaveError("PNG 保存失败；请选择已存在的文件夹和有效文件名。")
+            raise ArtifactSaveError("Could not save the PNG; choose an existing folder and a valid filename.")
         if target.exists() and not overwrite:
             raise FileExistsError
 
@@ -65,9 +65,9 @@ def save_figure(figure: Figure, target_path: str | Path, *, overwrite: bool = Fa
             os.link(temporary, target)
         return SavedArtifact(path=target)
     except FileExistsError:
-        raise ArtifactSaveError("PNG 文件已存在；请确认覆盖或选择其他文件名。") from None
+        raise ArtifactSaveError("The PNG file already exists; confirm overwriting or choose another filename.") from None
     except (OSError, ValueError, RuntimeError):
-        raise ArtifactSaveError("PNG 保存失败；请检查路径、文件占用和写入权限。") from None
+        raise ArtifactSaveError("Could not save the PNG; check the path, file locks and write permissions.") from None
     finally:
         if temporary is not None:
             try:

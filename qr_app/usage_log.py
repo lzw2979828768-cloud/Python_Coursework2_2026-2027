@@ -52,7 +52,7 @@ class GenerationLog:
             # Includes unreadable/legacy CSV files: never lose the QR result.
             _LOGGER.debug("usage log write failed", exc_info=True)
             return LogStatus(LogState.FAILED, ErrorCode.LOG_WRITE_FAILED,
-                             "本次使用记录未能保存。")
+                             "The usage record could not be saved.")
 
     def load(self) -> pd.DataFrame:
         """Return the stored rows; a corrupt file raises ``UsageReadError``."""

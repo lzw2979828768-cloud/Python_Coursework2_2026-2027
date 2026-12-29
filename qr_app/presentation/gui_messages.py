@@ -1,4 +1,4 @@
-"""English desktop messages without changing shared service results or CLI text."""
+"""Desktop messages without changing shared service results or CLI text."""
 
 from ..errors import ErrorCode
 from ..models import LogState
@@ -16,9 +16,9 @@ _GENERATION_ERRORS = {
 }
 
 _WARNINGS = {
-    "输入仅含空白，扫码软件显示可能不明显。":
+    "The input contains only whitespace. Some scanners may not display it clearly.":
         "The input contains only whitespace. Some scanners may not display it clearly.",
-    "使用记录保存失败，统计可能未包含本次请求。":
+    "Usage log could not be written. Statistics may not include this request.":
         "Usage log could not be written. Statistics may not include this request.",
 }
 
@@ -29,7 +29,8 @@ def generation_error_text(result):
         length = result.error_details.get("byte_length")
         capacity = result.error_details.get("capacity_bytes")
         if type(length) is int and type(capacity) is int:
-            return (f"CAPACITY_EXCEEDED: Input is {length} bytes; the selected settings allow "
+            # Zhang Yuehan (2026-12-26): plain sentences without semicolons.
+            return (f"CAPACITY_EXCEEDED: Input is {length} bytes. The selected settings allow "
                     f"at most {capacity} bytes. Shorten the text or change version/ECC. "
                     "Manual choices have not been changed.")
     message = _GENERATION_ERRORS.get(result.error_code)

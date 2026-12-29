@@ -114,12 +114,15 @@ def select_mask(
     selected_id = best if mask_id == "auto" else mask_id
     selection = MaskSelection(selected_id, candidates[selected_id], scores, candidates)
     if trace is not None:
-        trace.record("mask.scores", "八掩码评分", "候选均写入对应格式信息后计算 N1、N2、N3、N4。",
+        trace.record("mask.scores", "Eight-mask scoring",
+                     "Each candidate gets its format information before penalty rules N1 to N4 are applied.",
                      PayloadType.SCORES, scores)
-        trace.record("mask.selected", "掩码选择",
-                     "自动选择最低分，同分取最小编号；手动模式使用指定编号。",
+        trace.record("mask.selected", "Mask selection",
+                     "Automatic mode picks the lowest score and the smallest mask number on a tie. "
+                     "Manual mode uses the requested mask.",
                      PayloadType.TEXT, {"requested": mask_id, "selected": selected_id,
                                         "best": best, "total": scores[selected_id].total})
-        trace.record("mask.final_matrix", "最终二维码", "所选掩码及两份格式信息已写入。",
+        trace.record("mask.final_matrix", "Final QR matrix",
+                     "The selected mask and both copies of the format information are written.",
                      PayloadType.MATRIX, selection.final_matrix)
     return selection

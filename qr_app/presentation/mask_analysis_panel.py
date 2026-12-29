@@ -4,7 +4,7 @@ import json
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QImage, QPixmap
-from PyQt5.QtWidgets import QFrame, QGridLayout, QLabel, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QFrame, QGridLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 
 def label(text="", name=None):
@@ -43,24 +43,34 @@ class MaskAnalysisPanel(QWidget):
         outer.setSpacing(16)
         outer.addWidget(label("Mask Analysis", "pageTitle"))
         outer.addWidget(label("Eight candidates from the latest Generate QR submission. No separate generation.", "subtitle"))
-        self.status = label()
+        self.status = label("No submission yet.")
         outer.addWidget(self.status)
         self.summary = label("Generate a QR code in Generate QR to see its eight masks.")
         self.summary.setObjectName("maskSummary")
         outer.addWidget(self.summary)
+        # Zhang Yuehan (2026-12-26): the dashed preview occupies exactly the
+        # area where the eight mask cards will appear, above the N1 note, using
+        # the same placeholder style as every other functional page.
+        self.placeholder = label("Eight mask previews and penalty scores\nappear here after you generate a QR code.",
+                                 "placeholder")
+        self.placeholder.setAlignment(Qt.AlignCenter)
+        self.placeholder.setMinimumHeight(200)
+        self.placeholder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        outer.addWidget(self.placeholder)
         self.grid = QGridLayout()
         self.grid.setSpacing(12)
         outer.addLayout(self.grid)
         outer.addWidget(label("N1: long runs · N2: 2×2 blocks · N3: finder-like patterns · N4: dark/light balance.\n"
                               "N4 adds 10 per full 5 percentage points away from 50%; the quiet zone is excluded.\n"
                               "Recommended means lowest penalty, not a measured guarantee of scan reliability.", "fieldHint"))
-        outer.addStretch()
 
     def update_result(self, request, result, *, stale=False):
         if request is None:
             return
         self.status.setText("Submitted text: " + json.dumps(request.text, ensure_ascii=False)
                             + ("\nInput changed, not regenerated. These are the previous submission's results." if stale else ""))
+        has_candidates = bool(result is not None and result.generation_success and result.mask_candidates)
+        self.placeholder.setVisible(not has_candidates)
         if result is self.result:
             return
         self.result = result
