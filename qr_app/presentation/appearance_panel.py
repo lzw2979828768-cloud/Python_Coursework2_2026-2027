@@ -7,8 +7,8 @@ from pathlib import Path
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PIL import Image
-from PyQt5.QtCore import QRectF, Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QFont, QFontMetrics, QFontMetricsF, QIcon, QPainter, QPixmap
+from PyQt5.QtCore import QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt5.QtGui import QColor, QFontMetrics, QFontMetricsF, QIcon, QPainter
 from PyQt5.QtWidgets import (
     QBoxLayout, QButtonGroup, QCheckBox, QColorDialog, QFileDialog, QFrame, QGridLayout,
     QLabel, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
@@ -22,17 +22,18 @@ from ..extensions.appearance import (
 from ..extensions.filtering import FILTER_NAMES, FILTER_TITLES, render_filtered_figure, render_filtered_image
 from ..extensions.validation import validate_styled_png
 from .controls import RoundedComboBox
+from .icons import line_icon
 from .png_dialog import save_png_dialog
 from .theme import TOKENS, tone_stylesheet
 
 
-PRESET_LABELS = (
-    ("standard", "Standard\nBlack / white"),
-    ("high_contrast", "High contrast\nWide margin"),
-    ("colorblind_safe", "Color-blind\nNavy / white"),
-    ("low_glare", "Low glare\nDark slate"),
-    ("print_safe", "Print safe\nPrint margin"),
-    ("custom", "Custom\nYour settings"),
+PRESET_ITEMS = (
+    ("standard", "qr", "Standard\nBlack / white"),
+    ("high_contrast", "contrast", "High contrast\nWide margin"),
+    ("colorblind_safe", "eye", "Color-blind\nNavy / white"),
+    ("low_glare", "moon", "Low glare\nDark slate"),
+    ("print_safe", "printer", "Print safe\nPrint margin"),
+    ("custom", "palette", "Custom\nYour settings"),
 )
 
 
@@ -61,52 +62,42 @@ def _refit_buttons(buttons):
             _fit_button_text(button, button._full_text, middle=button._elide_middle)
 
 
-def _swatch_icon(dark: str, light: str) -> QIcon:
-    pixmap = QPixmap(20, 20)
-    pixmap.fill(QColor(light))
-    painter = QPainter(pixmap)
-    painter.fillRect(2, 2, 16, 16, QColor(dark))
-    painter.end()
-    return QIcon(pixmap)
-
-
 class PresetCard(QPushButton):
-    """Two-line preset button with a dark title and a theme-blue subtitle."""
+    """Native checkable preset with a vector icon and two lines of text."""
 
-    def __init__(self, main: str, detail: str, swatch: QIcon, parent=None):
+    TEXT_X = 54
+
+    def __init__(self, main: str, detail: str, icon: QIcon, parent=None):
         super().__init__("", parent)
         self.main_text = main
         self.detail_text = detail
-        self._swatch = swatch
+        self._symbol = icon
+
+    def sizeHint(self):
+        metrics = self.fontMetrics()
+        width = max(metrics.horizontalAdvance(t) for t in (self.main_text, self.detail_text))
+        return QSize(self.TEXT_X + width + 10, max(68, 2 * metrics.height() + 16))
+
+    def minimumSizeHint(self):
+        return self.sizeHint()
 
     def paintEvent(self, event):
         super().paintEvent(event)
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.TextAntialiasing)
-        font = self.font()
-        metrics = QFontMetricsF(font)
-        line_height = metrics.height()
-        lines = 2 if self.detail_text else 1
-        top = (self.height() - line_height * lines) / 2
-        pixmap = self._swatch.pixmap(12, 12)
-        if not pixmap.isNull():
-            painter.drawPixmap(8, int((self.height() - pixmap.height()) / 2), pixmap)
-        text_x = 26
-        width = self.width() - text_x - 6
-        painter.setFont(font)
-        # Zhang Yuehan (2026-12-26): the active card uses a deeper border on a
-        # white fill instead of a solid blue block, so both lines keep the same
-        # dark title and theme-blue subtitle on every card.
-        painter.setPen(QColor(TOKENS["text"]))
-        painter.drawText(QRectF(text_x, top, width, line_height),
-                         Qt.AlignVCenter | Qt.AlignLeft, self.main_text)
-        if self.detail_text:
-            detail_font = QFont(font)
-            detail_font.setBold(False)
-            painter.setFont(detail_font)
-            painter.setPen(QColor(TOKENS["action"]))
-            painter.drawText(QRectF(text_x, top + line_height, width, line_height),
-                             Qt.AlignVCenter | Qt.AlignLeft, self.detail_text)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setFont(self.font())
+        center = self.height() // 2
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(TOKENS["surface"]))
+        painter.drawRoundedRect(QRectF(12, center - 16, 32, 32), 8, 8)
+        mode = QIcon.Normal if self.isEnabled() else QIcon.Disabled
+        self._symbol.paint(painter, QRect(16, center - 12, 24, 24), Qt.AlignCenter, mode, QIcon.On)
+        height = QFontMetricsF(self.font()).height()
+        for text, y, color in ((self.main_text, center - height, "text"),
+                               (self.detail_text, center, "action")):
+            painter.setPen(QColor(TOKENS[color if self.isEnabled() else "disabled"]))
+            painter.drawText(QRectF(self.TEXT_X, y, self.width() - self.TEXT_X, height),
+                             Qt.AlignVCenter | Qt.AlignLeft, text)
 
 
 class AppearancePanel(QWidget):
@@ -146,7 +137,7 @@ class AppearancePanel(QWidget):
         self.preset_combo = RoundedComboBox()
         self.preset_combo.setObjectName("appearancePreset")
         self.preset_combo.setAccessibleName("Appearance preset")
-        for key, text in PRESET_LABELS:
+        for key, _, text in PRESET_ITEMS:
             self.preset_combo.addItem(text, key)
         self.preset_combo.hide()
         self._narrow = False
@@ -155,11 +146,9 @@ class AppearancePanel(QWidget):
         self.preset_group = QButtonGroup(self)
         self.preset_group.setExclusive(True)
         self.preset_cards = {}
-        for index, (key, text) in enumerate(PRESET_LABELS):
+        for index, (key, icon, text) in enumerate(PRESET_ITEMS):
             main, _, detail = text.partition("\n")
-            dark, light = (("#59677D", "#FFFFFF") if key == "custom"
-                           else (preset_options(key).dark_color, preset_options(key).light_color))
-            card = PresetCard(main, detail, _swatch_icon(dark, light))
+            card = PresetCard(main, detail, line_icon(icon))
             card.setObjectName("presetCard")
             card.setAccessibleName(text)
             card.setCheckable(True)

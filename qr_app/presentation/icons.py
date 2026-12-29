@@ -1,7 +1,7 @@
 """Small original line icons painted as vectors, without an icon dependency."""
 
 from PyQt5.QtCore import QRectF, Qt
-from PyQt5.QtGui import QColor, QIcon, QIconEngine, QPainter, QPen, QPixmap
+from PyQt5.QtGui import QColor, QIcon, QIconEngine, QPainter, QPainterPath, QPen, QPixmap
 
 from .theme import TOKENS
 
@@ -46,6 +46,41 @@ class _LineIcon(QIconEngine):
             painter.drawLine(21, 15, 21, 21)
             painter.drawLine(15, 18, 15, 21)
             painter.drawLine(15, 21, 18, 21)
+        elif self.name == "contrast":
+            circle = QRectF(3, 3, 18, 18)
+            painter.drawEllipse(circle)
+            painter.setBrush(QColor(ink))
+            painter.drawPie(circle, 90 * 16, 180 * 16)
+        elif self.name == "eye":
+            eye = QPainterPath()
+            eye.moveTo(2, 12)
+            eye.cubicTo(7, 3, 17, 3, 22, 12)
+            eye.cubicTo(17, 21, 7, 21, 2, 12)
+            painter.drawPath(eye)
+            painter.drawEllipse(QRectF(9, 9, 6, 6))
+        elif self.name == "moon":
+            moon = QPainterPath()
+            moon.moveTo(10, 3)
+            moon.cubicTo(0, 5, 1, 20, 12, 21)
+            moon.cubicTo(16, 21, 20, 18, 21, 14)
+            moon.cubicTo(14, 17, 7, 10, 10, 3)
+            painter.drawPath(moon)
+        elif self.name == "printer":
+            painter.drawRect(QRectF(6, 3, 12, 5))
+            painter.drawRoundedRect(QRectF(2, 8, 20, 9), 2, 2)
+            painter.drawLine(17, 11, 18, 11)
+            painter.setBrush(QColor(TOKENS["surface"]))
+            painter.drawRect(QRectF(6, 14, 12, 7))
+        elif self.name == "palette":
+            palette = QPainterPath()
+            palette.moveTo(12, 21)
+            palette.cubicTo(0, 21, 0, 3, 12, 3)
+            palette.cubicTo(23, 3, 25, 16, 17, 15)
+            palette.cubicTo(11, 14, 18, 21, 12, 21)
+            painter.drawPath(palette)
+            painter.setBrush(QColor(ink))
+            for x, y in ((7, 13), (8, 9), (12, 7), (16, 9)):
+                painter.drawEllipse(QRectF(x - .6, y - .6, 1.2, 1.2))
         elif self.name == "mask":
             for row in range(3):
                 for col in range(3):
