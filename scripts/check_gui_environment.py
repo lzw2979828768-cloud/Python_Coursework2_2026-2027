@@ -40,7 +40,7 @@ def main():
     os.environ["QT_QPA_PLATFORM"] = args.platform
     report = {
         "checked_at": datetime.now(timezone.utc).isoformat(),
-        "scope": "Stage2 step1 local GUI environment; no QR generation or phone scan",
+        "scope": "Local GUI environment and rendering",
         "executable": sys.executable,
         "python": platform.python_version(),
         "architecture": platform.architecture()[0],
@@ -102,7 +102,7 @@ def main():
             "device_pixel_ratio": app.primaryScreen().devicePixelRatio(),
         }
         window = QMainWindow()
-        window.setWindowTitle("Coursework 2 - GUI environment check")
+        window.setWindowTitle("QR Generator - GUI environment check")
         window.resize(640, 480)
         if not args.visible:
             window.setAttribute(Qt.WA_DontShowOnScreen, True)

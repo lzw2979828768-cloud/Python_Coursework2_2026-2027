@@ -32,7 +32,6 @@ def main(argv=None):
     from .main_window import MainWindow
     from ..service import QRService
     from ..extensions.mask_selector import select_mask
-    # E01 startup wiring: December 2026.
     from ..extensions.version_selector import select_version
     from ..usage_log import GenerationLog
     log = GenerationLog()

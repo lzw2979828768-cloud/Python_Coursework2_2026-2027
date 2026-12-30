@@ -35,7 +35,6 @@ QFrame#appHeader { border: none; padding-bottom: 10px; }
 QLabel#brandMark { background: $brand_fill; border-radius: 11px; }
 QLabel#appTitle { color: $text; font-size: 18px; font-weight: 600; }
 QFrame#appSidebar { background: $rail; border: none; border-right: 1px solid $border; }
-QFrame#credits QLabel { color: $rail_text; font-weight: 600; }
 QPushButton#quickSwitch { background: $rail_hover; color: $rail_text; border: 1px solid $border; padding: 4px 8px; margin: 0 4px; text-align: left; font-size: 13px; }
 QLabel#shortcut { color: $rail_active; background: $surface; border: 1px solid $border; padding: 2px 5px; border-radius: 5px; font-size: 12px; }
 QPushButton#dismissSwitch { font-size: 22px; color: $secondary; padding: 6px 11px; border-color: transparent; }

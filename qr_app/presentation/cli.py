@@ -77,7 +77,7 @@ def _run(argv, service, input_stream, output_stream, error_stream):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--text", metavar="TEXT", help="Encode the argument text verbatim, including the empty string")
     group.add_argument("--stdin", action="store_true", help="Read all UTF-8 standard input, keeping any trailing newline")
-    # E01 integration: December 2026. Omitted flags preserve the legacy path.
+    # Omitted flags preserve the legacy path.
     parser.add_argument("--version", choices=["auto", "1", "2"],
                         help="Enable the version extension; auto chooses, 1/2 locks the version")
     parser.add_argument("--ecc", choices=["auto", "L", "M", "Q", "H"],

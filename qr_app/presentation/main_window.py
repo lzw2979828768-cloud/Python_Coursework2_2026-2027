@@ -1,6 +1,5 @@
 """Desktop window with generation, information and QR reading pages."""
 
-# E01 integration/help updates: December 2026.
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
@@ -52,7 +51,6 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(line_icon("qr"))
         self.sidebar = Sidebar(pages=pages)
         layout.addWidget(self.sidebar)
-        self.header_logos = self.sidebar.logos
         self.workspace = QFrame()
         self.workspace.setObjectName("workspaceSurface")
         content = QVBoxLayout(self.workspace)
@@ -120,7 +118,7 @@ class MainWindow(QMainWindow):
         self.information_panel.back_to_generate.connect(self.show_generation)
         self.generation_panel.information_requested.connect(self.show_information_section)
         self.read_panel.information_requested.connect(self.show_information_section)
-        # Zhang Yuehan (2026-12-26): E03/E04 use the same Good to know pattern as Read QR.
+        # Zhang Yuehan (2026-12-26): Step Guide and Appearance use the same Good to know pattern as Read QR.
         if self.step_panel is not None:
             self.step_panel.information_requested.connect(self.show_information_section)
         if self.appearance_panel is not None:

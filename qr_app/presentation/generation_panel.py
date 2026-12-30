@@ -156,7 +156,6 @@ class GenerationPanel(QWidget):
         left.addWidget(self.text_input, stretch=1)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
-        # E01 controls and draft tracking: December 2026.
         if self.has_version_selection:
             options = QFrame()
             options.setObjectName("inputCard")

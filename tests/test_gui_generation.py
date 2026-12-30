@@ -284,34 +284,22 @@ class GUIGenerationTests(unittest.TestCase):
         self.assertTrue(self.panel.generate_button.isVisible())
         self.assertTrue(self.panel.save_button.isVisible())
 
-    def test_group_01_is_a_shared_translucent_watermark_not_a_header_label(self):
-        from PyQt5.QtCore import QRect, Qt
-        from PyQt5.QtWidgets import QFrame, QLabel
-        from qr_app.presentation.watermark import GroupWatermark
+    def test_sidebar_keeps_app_identity_and_adapts_to_compact_windows(self):
+        from PyQt5.QtWidgets import QLabel
 
         self.window.show()
-        self.app.processEvents()
-        header = self.window.centralWidget().findChild(QFrame, "appHeader")
-        header_labels = [label.text() for label in header.findChildren(QLabel)]
-        self.assertNotIn("Group 01", header_labels)
-        self.assertEqual(len(self.window.header_logos), 2)
-        for logo in self.window.header_logos:
-            self.assertTrue(logo.isVisible())
-
-        watermark = self.window.findChild(GroupWatermark, "groupWatermark")
-        self.assertIsNotNone(watermark)
-        self.assertEqual(watermark.TEXT, "Group 01")
-        self.assertEqual(watermark.parent(), self.window.sidebar)
-        self.assertTrue(watermark.testAttribute(Qt.WA_TransparentForMouseEvents))
-        self.assertEqual(watermark.focusPolicy(), Qt.NoFocus)
-        expected = QRect(0, self.window.sidebar.height() - GroupWatermark.GRADIENT_HEIGHT,
-                         self.window.sidebar.width(), GroupWatermark.GRADIENT_HEIGHT)
-        self.assertEqual(watermark.geometry(), expected)
-        for index in range(self.window.tabs.count()):
-            self.window.tabs.setCurrentIndex(index)
+        sidebar = self.window.sidebar
+        title = sidebar.findChild(QLabel, "appTitle")
+        mark = sidebar.findChild(QLabel, "brandMark")
+        for width, height in ((1240, 820), (560, 400), (1240, 820)):
+            self.window.resize(width, height)
             self.app.processEvents()
-            self.assertIs(self.window.findChild(GroupWatermark, "groupWatermark"), watermark)
-            self.assertEqual(watermark.geometry(), expected)
+            self.assertEqual(title.text(), self.window.windowTitle())
+            self.assertTrue(title.isVisible())
+            self.assertFalse(mark.pixmap().isNull())
+            self.assertEqual(sidebar.footnote.isVisible(), height >= 630)
+            for button in sidebar.buttons:
+                self.assertTrue(sidebar.rect().contains(button.geometry()))
 
 
 class GUIEntryTests(unittest.TestCase):

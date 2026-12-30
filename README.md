@@ -1,117 +1,50 @@
 # QR Generator
 
-## Functionality and operation
+一款在本地生成、设计和识别二维码的桌面应用，也支持从命令行生成矩阵和导出编码步骤。
 
-The program generates QR codes from user text through a CLI and a PyQt5 desktop
-application. The baseline implements ISO-8859-1 Byte mode, Reed-Solomon level L,
-a 21x21 Version 1 matrix, function patterns, format information, Mask 0 and a
-25-step trace. Extensions add V1/V2 and L/M/Q/H selection, eight masks with
-penalty scoring, a step-by-step teaching guide, accessible appearance presets,
-local usage statistics and QR image reading. Text stays local. QR codes are not
-encryption and do not authenticate content. Check links before opening them.
+## 启动
 
-Environment: Python **3.13.9**, NumPy, reedsolo, matplotlib, PyQt5, pandas,
-zxing-cpp. Reproduce with Anaconda3 2025.12-2:
+在 Windows 上使用 Python 3.13。首次安装时，在项目根目录打开 PowerShell，执行以下命令。
 
 ```powershell
-conda create -n cs2pp python=3.13.9
-conda activate cs2pp
-python -m pip install -r requirements-gui.txt
-python main_cli.py --text "known" --show-steps
-python main_gui.py
-python -X utf8 -m unittest discover -s tests -v
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-gui.txt
+.\.venv\Scripts\python.exe main_gui.py
 ```
 
-CLI options include `--text`, `--version 1|2|auto`, `--ecc L|M|Q|H|auto`,
-`--mask 0..7|auto`, `--show-steps`, `--save-png PATH` and `--output PATH`.
-The GUI provides Generate QR, Step Guide, Appearance, Read QR, Mask Analysis,
-Statistics and Information. Stage 1 examples: [evidence/README.md](evidence/README.md).
+以后双击 [start_project.bat](start_project.bat) 即可启动。把 PNG 或 JPG 文件拖到该脚本上，可直接进入识别页。只使用命令行生成矩阵时，安装 `requirements.txt` 即可。
 
-Shared flow:
+## 从生成到验证
 
-`CLI or GUI input` -> `QRService` -> `Byte encoder and Reed-Solomon` ->
-`Matrix builder and patterns` -> `E01 version/ECC, E02 mask` ->
-`QRResult (matrix, trace, scores)`
+1. 在 **Generate QR** 输入短文本，例如 `https://example.org`。将版本设为 Auto，让软件选择可容纳该网址的版本。
+2. 在 **Appearance** 选择高对比度、低眩光或打印预设，也可以自定义背景和边框。修改原文后请重新生成，再导出 PNG。
+3. 用 **Read QR** 打开导出的图片，核对识别内容。用于印刷时，还应在实际尺寸和光照下用手机试扫。
 
-One `QRResult` feeds `Generate QR and PNG export` -> `PNG file` -> `E06 Read QR`,
-and in parallel `E03 Step Guide`, `E04 Appearance` and `E05 Statistics`.
+按 `Ctrl+K` 快速切换页面，按 `F1` 打开帮助。**Step Guide** 展示编码过程，**Mask Analysis** 比较八种掩码，**Statistics** 汇总本地生成记录。启动时添加 `--reduced-motion` 可以关闭动效。
 
-Core modules are in `qr_app/core/`, the shared flow in `qr_app/service.py`,
-adapters in `qr_app/presentation/` and personal extensions in
-`qr_app/extensions/`.
+## 支持范围
 
-## Implemented enhancements
+当前生成器使用 ISO-8859-1 字节模式，支持英文、数字及部分西欧字符。中文和 emoji 暂时无法生成。空格和换行也占容量。
 
-Two members chose to implement two extensions each. With all six extensions
-integrated, Group 01 has completed the full basic and extended functionality.
+| 版本 | 矩阵大小 | L | M | Q | H |
+|---|---|---:|---:|---:|---:|
+| V1 | 21 × 21 | 17 | 14 | 11 | 7 |
+| V2 | 25 × 25 | 32 | 26 | 20 | 14 |
 
-| Extension | Owner | Code | Documentation |
-|---|---|---|---|
-| E01 Version and ECC level | lzw | `extensions/version_selector.py` | [docs/version_selector.md](docs/version_selector.md) |
-| E02 Eight masks and penalty | ymr | `extensions/mask_selector.py` | [docs/mask_selector_delivery.md](docs/mask_selector_delivery.md) |
-| E03 Step-by-step guide | ZhangYuehan | `extensions/step_explainer.py`, `presentation/steps_panel.py` | [docs/step_explainer.md](docs/step_explainer.md) |
-| E04 Accessible appearance | ZhangYuehan | `extensions/appearance.py`, `filtering.py`, `validation.py`, `presentation/appearance_panel.py` | [docs/appearance.md](docs/appearance.md) |
-| E05 Usage log and statistics | ZhangTaocheng | `usage_log.py`, `usage_stats.py`, `presentation/stats_panel.py` | [docs/statistics.md](docs/statistics.md) |
-| E06 QR image reading | ZhangTaocheng | `reading.py`, `presentation/read_panel.py` | [docs/information.md](docs/information.md) |
+表中数值为最大输入字节数。纠错等级从 L 到 H 逐步提高，可容纳的内容随之减少。自动纠错优先选择能容纳内容的最低等级。需要更高纠错能力时，请手动指定等级。
 
-## Programming paradigms
+## 命令行
 
-Imperative ([`encode_text`](qr_app/core/byte_encoder.py#L17)): sequential
-checks and loops build the ISO-8859-1 bytes, mode/count bits, terminator and
-padding codewords.
-
-```python
-try:
-    return text.encode("iso-8859-1", errors="strict")
-except UnicodeEncodeError:
-    raise QRGenerationError(ErrorCode.UNSUPPORTED_CHARACTER, ...) from None
+```powershell
+.\.venv\Scripts\python.exe main_cli.py --text "https://example.org" --version auto --ecc M --mask auto
+.\.venv\Scripts\python.exe main_cli.py --text "hello" --show-steps --steps-out hello.txt
+.\.venv\Scripts\python.exe main_cli.py --help
 ```
 
-Functional ([`select_mask`](qr_app/extensions/mask_selector.py#L88)): eight
-immutable mask predicates and a pure scoring function choose the candidate:
+省略输入参数会显示交互菜单。多行输入用单独一行 `:end` 结束。使用 `--stdin` 可读取完整的 UTF-8 输入流，包括末尾换行，生成时仍需符合上面的字符限制。步骤文件默认禁止覆盖。
 
-```python
-best = min(scores, key=lambda m: (scores[m].total, m))
-```
+## 隐私
 
-Object-oriented ([`QRService`](qr_app/service.py#L86)): one service object owns
-selectors and logging and serves both CLI and GUI:
+**桌面版会将提交的原文以明文写入 `data/usage/generations.csv`，包括失败的生成尝试。** 请勿输入密码或密钥。命令行默认不写使用记录，但步骤报告含原文。分享报告或二维码前，请检查其中的内容。识别陌生二维码后，请先核对网址再访问。
 
-```python
-class QRService:
-    def __init__(self, *, version_selector=None, mask_selector=None,
-                 usage_logger=None) -> None:
-        self._version_selector = version_selector
-        self._mask_selector = mask_selector
-        self._usage_logger = usage_logger
-```
-
-## Concrete weaknesses
-
-1. `qr_app/core/byte_encoder.py:17`, `encode_text`: ISO-8859-1 only
-   (`text.encode("iso-8859-1", errors="strict")`). Other characters raise
-   `UNSUPPORTED_CHARACTER`. No ECI or UTF-8 mode.
-2. `qr_app/service.py:130`, `generate_qr`: Version 1-2 only. Larger versions,
-   multi-segment encoding and Kanji mode are not implemented.
-3. `qr_app/reading.py:55`, `read_qr_image`: delegates decoding to `zxing-cpp`
-   instead of implementing detector and bit extraction from pixels.
-4. `qr_app/extensions/appearance.py:229`, `assess_risk`: rounded modules, low
-   contrast, filters and custom background pictures can reduce scan reliability.
-   Exported PNGs are checked with `zxing-cpp` and WeChat on iPhone 17 Pro Max.
-5. `qr_app/usage_log.py:42`, `GenerationLog.append_attempt`: stores submitted
-   text in a local CSV (`row = pd.DataFrame([_row(request, result)], ...)`).
-   It is not secure storage.
-
-## Integration walkthrough
-
-See the [illustrated walkthrough](evidence/integration/README.md) for all six extensions.
-
-## References and AI use
-
-References: Thonky QR Code Tutorial (`thonky.com/qrcode`), Hughes & Jones
-(2011), Salas et al. (2005), plus `reedsolo`, `matplotlib`, `PyQt5`, `pandas`
-and `zxing-cpp` documentation.
-
-AI use statement: ChatGPT was used to explain QR concepts, brainstorm design
-options and suggest debugging approaches. All submitted code and written work
-were written and checked by the group.
+[开发指南](docs/development.md) · [测试数据来源](tests/fixtures/README.md)

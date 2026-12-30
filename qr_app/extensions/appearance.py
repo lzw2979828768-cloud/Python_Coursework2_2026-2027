@@ -27,7 +27,7 @@ _PRESETS = {
 }
 
 # Zhang Yuehan (2026-12-26): explicit mapping from the five user conditions
-# named in the E04 brief to the presets that address them.
+# to the presets that address them.
 USER_CONDITIONS = (
     "colour vision deficiency",
     "poor eyesight",

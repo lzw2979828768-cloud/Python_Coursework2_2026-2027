@@ -1,4 +1,4 @@
-"""E03 step-by-step teaching module and desktop integration."""
+"""Step-by-step teaching module and desktop integration."""
 
 import importlib.util
 import os

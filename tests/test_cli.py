@@ -158,7 +158,7 @@ class CLITests(unittest.TestCase):
         displayed = next(line for line in output.splitlines() if line.startswith("Input (JSON): "))
         self.assertEqual(json.loads(displayed.removeprefix("Input (JSON): ")), text)
 
-    def test_five_coursework_cases(self):
+    def test_byte_lengths_and_trace_counts_for_valid_and_invalid_text(self):
         cases = [("known", 0, None, 5, 25), ("We've succeeded!", 0, None, 16, 25),
                  ("~¡256_-_aA&ñ", 0, None, 12, 25),
                  ("From α to ɷ...", 1, "UNSUPPORTED_CHARACTER", None, 0),

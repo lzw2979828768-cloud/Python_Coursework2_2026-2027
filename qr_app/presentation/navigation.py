@@ -2,17 +2,14 @@
 
 # Motion adaptation from the user's PCL recording, December 2026.
 
-from pathlib import Path
-
 from PyQt5.QtCore import QEvent, QEasingCurve, QRect, QRectF, QSize, QVariantAnimation, Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PyQt5.QtGui import QColor, QIcon, QPainter, QPen
 from PyQt5.QtWidgets import (
     QApplication, QButtonGroup, QDialog, QFrame, QHBoxLayout, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSizePolicy,
     QToolButton, QVBoxLayout,
 )
 
-from .watermark import GroupWatermark
 from .icons import line_icon
 from .theme import TOKENS
 from .motion import motion_enabled
@@ -223,29 +220,6 @@ class Sidebar(QFrame):
             self.buttons.append(button)
             layout.addWidget(button)
         layout.addStretch(1)
-        self.watermark = GroupWatermark(self)
-        self.watermark.setObjectName("groupWatermark")
-        self.watermark.lower()
-        self.credits = QFrame()
-        credits = QHBoxLayout(self.credits)
-        credits.setContentsMargins(10, 0, 6, 0)
-        credits.setSpacing(6)
-        credits.addWidget(QLabel(GroupWatermark.TEXT), stretch=1)
-        resources = Path(__file__).resolve().parents[1] / "resources"
-        self.logos = []
-        for name in ("logo_nuist.png", "logo_reading_transparent.png"):
-            badge = QLabel()
-            badge.setFixedSize(32, 34)
-            badge.setAlignment(Qt.AlignCenter)
-            pixmap = QPixmap(str(resources / name))
-            if not pixmap.isNull():
-                crest = pixmap.scaled(60, 60, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-                crest.setDevicePixelRatio(2)
-                badge.setPixmap(crest)
-            self.logos.append(badge)
-            credits.addWidget(badge)
-        self.credits.setObjectName("credits")
-        layout.addWidget(self.credits)
         self.footnote = QLabel("History saved on this PC")
         self.footnote.setObjectName("sidebarFootnote")
         self.footnote.setWordWrap(True)
@@ -255,8 +229,6 @@ class Sidebar(QFrame):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.watermark.setGeometry(0, self.height() - GroupWatermark.GRADIENT_HEIGHT,
-                                   self.width(), GroupWatermark.GRADIENT_HEIGHT)
         self._fit_navigation()
 
     def _fit_navigation(self):
@@ -267,8 +239,6 @@ class Sidebar(QFrame):
         self._compact = compact
         self.layout().setSpacing(2 if compact else 6)
         self.layout().setContentsMargins(12, 12 if compact else 24, 12, 6 if compact else 18)
-        self.credits.setVisible(not compact)
-        self.watermark.setVisible(not compact)
         self.switch_button.setVisible(not compact)
         self.tools_caption.setVisible(not compact)
         self.footnote.setVisible(not compact)

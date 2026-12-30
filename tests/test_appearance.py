@@ -1,4 +1,4 @@
-"""E04 accessible appearance presets, risk assessment, filters and validation."""
+"""Accessible appearance presets, risk assessment, filters and validation."""
 
 from dataclasses import replace
 import importlib.util
@@ -364,7 +364,7 @@ class AppearanceGUITests(unittest.TestCase):
             window.deleteLater()
             self.app.processEvents()
 
-    def test_e04_user_messages_use_plain_sentences_without_semicolons(self):
+    def test_appearance_user_messages_use_plain_sentences_without_semicolons(self):
         from qr_app.extensions.appearance import appearance_summary, assess_risk, preset_options
         from qr_app.extensions.validation import validate_styled_png
         options = preset_options("standard")

@@ -1,4 +1,4 @@
-"""E01 CLI/GUI requests, stale images, baseline compatibility and PNG readback."""
+"""Version selection in CLI/GUI requests, stale images, baseline compatibility and PNG readback."""
 
 import io
 import os
