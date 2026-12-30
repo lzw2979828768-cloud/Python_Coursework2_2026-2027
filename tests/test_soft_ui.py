@@ -81,6 +81,8 @@ class SoftUITests(unittest.TestCase):
         self.sidebar_button("Information").click()
         self.app.processEvents()
         info = self.window.information_panel
+        self.assertLess(info.section_selector.geometry().bottom(), info.browser.geometry().top())
+        self.assertGreaterEqual(info.browser.width(), info.section_selector.width())
         for control in (info.back_button, info.section_selector):
             point = control.mapTo(self.window, QPoint(control.width() // 2, control.height() // 2))
             self.assertTrue(self.window.rect().contains(point))
@@ -115,6 +117,55 @@ class SoftUITests(unittest.TestCase):
                     self.assertLess(controls.right(), preview.left())
                 for card in panel.preset_cards.values():
                     self.assertTrue(panel.controls_widget.rect().contains(card.geometry()))
+        finally:
+            window.close()
+            window.deleteLater()
+            self.app.processEvents()
+
+    def test_switcher_filters_and_cancels_without_losing_drafts(self):
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtTest import QTest
+        self.panel.text_input.setPlainText("draft")
+        picker = self.window.switcher
+        self.window.sidebar.switch_button.click()
+        self.app.processEvents()
+        self.assertTrue(picker.isVisible())
+        picker.search.setText("missing")
+        QTest.keyClick(picker.search, Qt.Key_Return)
+        self.assertTrue(picker.isVisible())
+        QTest.keyClick(picker.search, Qt.Key_Escape)
+        self.assertFalse(picker.isVisible())
+        self.assertIs(self.window.tabs.currentWidget(), self.window.generation_scroll)
+
+        self.window.sidebar.switch_button.click()
+        picker.search.setText("QR")
+        QTest.keyClick(picker.search, Qt.Key_Down)
+        QTest.keyClick(picker.search, Qt.Key_Return)
+        self.assertIs(self.window.tabs.currentWidget(), self.window.read_scroll)
+        self.assertFalse(picker.isVisible())
+        self.assertEqual(self.panel.input_text(), "draft")
+        self.service.generate_qr.assert_not_called()
+
+    def test_appearance_mode_switch_keeps_the_matrix_and_style(self):
+        window = self.window_class(service=self.service, show_appearance=True)
+        try:
+            window.show()
+            window.generation_panel.text_input.setPlainText("hello")
+            result = window.generation_panel.generate()
+            panel = window.appearance_panel
+            window.tabs.setCurrentWidget(window.appearance_scroll)
+            panel.preset_cards["print_safe"].click()
+            saved_options = panel.options
+            panel.custom_view.click()
+            self.assertTrue(panel.shape_combo.isVisible())
+            self.assertEqual(panel.options, saved_options)
+            panel.preset_view.click()
+            self.assertTrue(panel.preset_cards["print_safe"].isChecked())
+            self.assertTrue(panel.preset_cards["print_safe"].isVisible())
+            panel.preset_cards["custom"].click()
+            self.assertTrue(panel.custom_view.isChecked())
+            self.assertIs(panel.result, result)
+            self.service.generate_qr.assert_called_once()
         finally:
             window.close()
             window.deleteLater()

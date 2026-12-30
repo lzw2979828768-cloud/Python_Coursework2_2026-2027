@@ -5,12 +5,29 @@ preserved; only the independent popup window's rectangular backing is removed.
 """
 
 from PyQt5.QtCore import QEvent, QEasingCurve, QRect, QRectF, QVariantAnimation, Qt
-from PyQt5.QtGui import QColor, QIcon, QPainter, QPainterPath, QRegion
-from PyQt5.QtWidgets import QApplication, QComboBox, QFrame, QLabel, QListView, QWidget
+from PyQt5.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QRegion
+from PyQt5.QtWidgets import QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QListView, QWidget
 
 from .icons import line_icon
 from .motion import motion_enabled
 from .theme import TOKENS
+
+
+def section_heading(title, symbol):
+    """Shared heading with space on the right for a status or a help link."""
+    row = QHBoxLayout()
+    row.setSpacing(10)
+    mark = QLabel()
+    mark.setObjectName("sectionMark")
+    mark.setAlignment(Qt.AlignCenter)
+    mark.setFixedSize(32, 32)
+    mark.setPixmap(line_icon(symbol).pixmap(20, 20, QIcon.Normal, QIcon.On))
+    row.addWidget(mark)
+    label = QLabel(title)
+    label.setObjectName("sectionTitle")
+    label.setWordWrap(True)
+    row.addWidget(label, stretch=1)
+    return row
 
 
 class PreviewLabel(QLabel):
@@ -30,16 +47,32 @@ class PreviewLabel(QLabel):
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.translate(self.width() // 2, self.height() // 2 - 30)
+        # A sparse module grid fades into the centre, clear of the caption.
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(TOKENS["selection"]))
-        painter.drawEllipse(QRect(-39, -35, 78, 70))
+        cx, cy = self.width() // 2, self.height() // 2
+        for x in range(16, self.width() - 8, 18):
+            for y in range(16, self.height() - 8, 18):
+                alpha = min(42, int(52 * ((x - cx) / cx) ** 2 + 18 * ((y - cy) / cy) ** 2))
+                if abs(x - cx) < 115 and abs(y - cy) < 95:
+                    continue
+                painter.setBrush(QColor(88, 95, 193, alpha))
+                painter.drawEllipse(QRectF(x, y, 2, 2))
+        painter.translate(cx, cy - 32)
         painter.setBrush(QColor(TOKENS["action_soft"]))
-        for x, y, size in ((-53, 7, 7), (46, -16, 6), (40, 17, 4), (-42, -22, 4)):
+        for x, y, size in ((-73, 8, 9), (58, -28, 8), (72, -9, 4), (-58, -27, 4)):
             painter.drawRoundedRect(QRectF(x, y, size, size), 2, 2)
+        painter.save()
+        painter.rotate(-13)
+        painter.setBrush(QColor("#CCD5FF"))
+        painter.drawRoundedRect(QRectF(-47, -39, 80, 80), 15, 15)
+        painter.restore()
+        painter.rotate(8)
+        painter.setBrush(QColor("#DFE2FF"))
+        painter.drawRoundedRect(QRectF(-31, -39, 80, 83), 15, 15)
         painter.setBrush(QColor(TOKENS["surface"]))
-        painter.drawRoundedRect(QRectF(-27, -27, 54, 54), 12, 12)
-        self._icon.paint(painter, QRect(-19, -19, 38, 38), Qt.AlignCenter, QIcon.Normal, QIcon.On)
+        painter.setPen(QPen(QColor("#D3D7FA"), 1))
+        painter.drawRoundedRect(QRectF(-34, -43, 80, 80), 15, 15)
+        self._icon.paint(painter, QRect(-20, -29, 52, 52), Qt.AlignCenter, QIcon.Normal, QIcon.On)
 
 
 class RoundedComboBox(QComboBox):

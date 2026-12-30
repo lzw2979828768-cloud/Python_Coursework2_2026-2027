@@ -4,7 +4,9 @@ import json
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QImage, QPixmap
-from PyQt5.QtWidgets import QFrame, QGridLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+
+from .controls import PreviewLabel
 
 
 def label(text="", name=None):
@@ -48,11 +50,7 @@ class MaskAnalysisPanel(QWidget):
         self.summary = label("Generate a QR code in Generate QR to see its eight masks.")
         self.summary.setObjectName("maskSummary")
         outer.addWidget(self.summary)
-        # Zhang Yuehan (2026-12-26): the dashed preview occupies exactly the
-        # area where the eight mask cards will appear, above the N1 note, using
-        # the same placeholder style as every other functional page.
-        self.placeholder = label("Eight mask previews and penalty scores\nappear here after you generate a QR code.",
-                                 "placeholder")
+        self.placeholder = PreviewLabel("Your eight mask candidates will appear here.", "mask", "emptyPreview")
         self.placeholder.setAlignment(Qt.AlignCenter)
         self.placeholder.setMinimumHeight(200)
         self.placeholder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -97,18 +95,35 @@ class MaskAnalysisPanel(QWidget):
             card.setProperty("recommended", mask == best)
             card.setObjectName("maskCandidate")
             layout = QVBoxLayout(card)
-            title = f"Mask {mask}" + (" · RECOMMENDED" if mask == best else "")
-            if mask == result.mask_id:
-                title += " · USED"
-            layout.addWidget(label(title))
+            layout.setContentsMargins(14, 14, 14, 14)
+            layout.setSpacing(5)
+            head = QHBoxLayout()
+            head.addWidget(label(f"Mask {mask}", "sectionTitle"))
+            head.addStretch()
+            head.setSpacing(6)
+            if mask == best or mask == result.mask_id:
+                tag = "Best" if mask == best else "Used"
+                if mask == best == result.mask_id:
+                    tag = "Best · Used"
+                head.addWidget(label(tag, "modeBadge"))
+            head.setContentsMargins(0, 0, 0, 0)
+            layout.addLayout(head)
             picture = QLabel()
             picture.setAlignment(Qt.AlignCenter)
             picture.setPixmap(preview(matrix))
             picture.setAccessibleName(f"Mask {mask} QR preview")
             layout.addWidget(picture)
-            layout.addWidget(label(f"Total  {score.total}", "sectionTitle"))
-            layout.addWidget(label(f"N1 {score.n1}   N2 {score.n2}\nN3 {score.n3}   N4 {score.n4}\n"
-                                  f"Dark modules: {100 * matrix.mean():.2f}%"))
+            scores = QGridLayout()
+            scores.setHorizontalSpacing(14)
+            for i, value in enumerate((score.n1, score.n2, score.n3, score.n4)):
+                scores.addWidget(label(f"N{i + 1}", "fieldHint"), i // 2, 2 * (i % 2), Qt.AlignLeft)
+                scores.addWidget(label(str(value)), i // 2, 2 * (i % 2) + 1, Qt.AlignRight)
+            layout.addLayout(scores)
+            layout.addWidget(label(f"Dark modules  {100 * matrix.mean():.2f}%", "fieldHint"))
+            total_row = QHBoxLayout()
+            total_row.addWidget(label("Total", "fieldLabel"))
+            total_row.addWidget(label(str(score.total), "sectionTitle"), alignment=Qt.AlignRight)
+            layout.addLayout(total_row)
             self.cards[mask] = card
         self._reflow()
 

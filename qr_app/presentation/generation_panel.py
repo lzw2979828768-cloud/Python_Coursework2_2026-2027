@@ -19,10 +19,46 @@ from .png_dialog import save_png_dialog
 from .renderer import draw_matrix
 from .gui_messages import generation_error_text, generation_warning_texts
 from .jelly_button import JellyButton
-from .controls import PreviewLabel, RoundedComboBox
+from .controls import PreviewLabel, RoundedComboBox, section_heading
+from .icons import line_icon
 from .theme import TOKENS, tone_stylesheet
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class _EncodingFields(QWidget):
+    """Stack selectors when the user narrows the settings pane or the window."""
+
+    def __init__(self):
+        super().__init__()
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.fields = QVBoxLayout(self)
+        self.fields.setContentsMargins(0, 0, 0, 0)
+        self.fields.setSpacing(10)
+        self.pair = QBoxLayout(QBoxLayout.LeftToRight)
+        self.pair.setSpacing(12)
+        self.fields.addLayout(self.pair)
+
+    def add_selector(self, title, combo, *, full_width=False):
+        field = QWidget()
+        layout = QVBoxLayout(field)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
+        label = _label(title, name="fieldLabel")
+        label.setBuddy(combo)
+        combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        combo.setMinimumContentsLength(3)
+        combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        layout.addWidget(label)
+        layout.addWidget(combo)
+        if full_width:
+            self.fields.insertWidget(0, field)
+        else:
+            self.pair.addWidget(field, stretch=1)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.pair.setDirection(QBoxLayout.TopToBottom if self.width() < 300 else QBoxLayout.LeftToRight)
 
 
 class GenerationState(StrEnum):
@@ -88,7 +124,7 @@ class GenerationPanel(QWidget):
         heading.addLayout(self.header_row)
         subtitle = ("Compare eight masks, inspect penalty scores and choose Auto or a manual mask."
                     if self.has_mask_selection and show_mask_analysis
-                    else "Create and save a QR code from a short message or URL.")
+                    else "Turn a short message or URL into a QR code.")
         heading.addWidget(_label(subtitle, name="subtitle"))
         outer.addLayout(heading)
 
@@ -97,32 +133,39 @@ class GenerationPanel(QWidget):
         splitter.setChildrenCollapsible(False)
         splitter.setHandleWidth(20)
         outer.addWidget(splitter, stretch=1)
+        inputs = QWidget()
+        groups = QVBoxLayout(inputs)
+        groups.setContentsMargins(0, 0, 0, 0)
+        groups.setSpacing(16)
         input_card = QFrame()
+        groups.addWidget(input_card, stretch=1)
         self.input_card = input_card
         input_card.setObjectName("inputCard")
         input_card.setMinimumWidth(230)
         left = QVBoxLayout(input_card)
         left.setContentsMargins(20, 20, 20, 20)
         left.setSpacing(12)
-        left.addWidget(_label("Your text", name="sectionTitle"))
-        # Zhang Yuehan (2026-12-26): the byte counter, error hint and Input rules
-        # card already explain the input constraints without a constant banner.
+        text_heading = section_heading("Content", "text")
+        left.addLayout(text_heading)
         self.text_input = QPlainTextEdit()
         self.text_input.setObjectName("textInput")
         self.text_input.setAccessibleName("Text to encode")
         self.text_input.setPlaceholderText("Enter a short message or URL...")
         self.text_input.setMinimumHeight(96 if self.has_version_selection else 128)
-        self.text_input.setMaximumHeight(148 if self.has_version_selection else 216)
         self.text_input.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Ignored)
         left.addWidget(self.text_input, stretch=1)
         self.byte_hint = _label(name="byteHint")
         left.addWidget(self.byte_hint)
         # E01 controls and draft tracking: December 2026.
-        self.encoding_controls = QWidget()
-        self.encoding_controls.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        settings = QVBoxLayout(self.encoding_controls)
-        settings.setContentsMargins(0, 0, 0, 0)
-        settings.setSpacing(10)
+        if self.has_version_selection:
+            options = QFrame()
+            options.setObjectName("inputCard")
+            groups.addWidget(options)
+            left = QVBoxLayout(options)
+            left.setContentsMargins(20, 20, 20, 20)
+            left.setSpacing(16)
+            left.addLayout(section_heading("Encoding", "tune"))
+        self.encoding_controls = _EncodingFields()
         self.mode_combo = RoundedComboBox()
         self.mode_combo.setAccessibleName("QR generation mode")
         self.mode_combo.addItem("Extended", "extended")
@@ -141,22 +184,9 @@ class GenerationPanel(QWidget):
         self.ecc_combo.setToolTip("Auto tries L, M, Q, H in that order. Manual levels are never lowered.")
         for level in ("L", "M", "Q", "H"):
             self.ecc_combo.addItem(level, level)
-        for title, combo in (("Mode", self.mode_combo), ("Version", self.version_combo),
-                             ("ECC", self.ecc_combo)):
-            row_widget = QWidget()
-            row_widget.setFixedHeight(40)
-            row = QHBoxLayout(row_widget)
-            row.setContentsMargins(0, 0, 0, 0)
-            label = _label(title, name="fieldLabel")
-            label.setMinimumWidth(54)
-            label.setBuddy(combo)
-            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            combo.setMinimumContentsLength(6)
-            combo.setMinimumHeight(36)
-            combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-            row.addWidget(label)
-            row.addWidget(combo, stretch=1)
-            settings.addWidget(row_widget)
+        self.encoding_controls.add_selector("Mode", self.mode_combo, full_width=True)
+        self.encoding_controls.add_selector("Version", self.version_combo)
+        self.encoding_controls.add_selector("Error correction", self.ecc_combo)
         self.encoding_controls.setVisible(self.has_version_selection)
         left.addWidget(self.encoding_controls)
         self.mask_combo = RoundedComboBox()
@@ -175,24 +205,18 @@ class GenerationPanel(QWidget):
         buttons = QHBoxLayout()
         self.generate_button = JellyButton("Generate", primary=True)
         self.generate_button.setObjectName("generateButton")
+        self.generate_button.setIcon(line_icon("brand"))
         self.clear_button = JellyButton("Clear input")
         self.clear_button.setObjectName("clearButton")
         buttons.addWidget(self.generate_button, stretch=1)
         buttons.addWidget(self.clear_button)
         left.addLayout(buttons)
-        guide = QFrame()
-        guide.setObjectName("inputGuide")
-        guidance = QVBoxLayout(guide)
-        guidance.setContentsMargins(14, 12, 14, 8)
-        guidance.setSpacing(2)
-        guidance.addWidget(_label("Only Generate submits your text.", name="fieldHint"))
         self.input_rules_button = QPushButton("Input rules  →")
         self.input_rules_button.setObjectName("inputRulesButton")
         self.input_rules_button.setAccessibleName("Read input rules")
         self.input_rules_button.clicked.connect(lambda: self.information_requested.emit("input"))
-        guidance.addWidget(self.input_rules_button, alignment=Qt.AlignLeft)
-        left.addWidget(guide)
-        splitter.addWidget(input_card)
+        text_heading.addWidget(self.input_rules_button)
+        splitter.addWidget(inputs)
 
         result_card = QFrame()
         self.result_card = result_card
@@ -201,8 +225,7 @@ class GenerationPanel(QWidget):
         right = QVBoxLayout(result_card)
         right.setContentsMargins(20, 20, 20, 20)
         right.setSpacing(16)
-        top = QHBoxLayout()
-        top.addWidget(_label("Preview", name="sectionTitle"), stretch=1)
+        top = section_heading("Preview", "qr")
         self.state_label = _label("Ready", name="stateLabel")
         self.state_label.setAlignment(Qt.AlignCenter)
         self.state_label.setWordWrap(False)
@@ -252,6 +275,7 @@ class GenerationPanel(QWidget):
         right.addWidget(self.warning_label)
         self.save_button = JellyButton("Save PNG")
         self.save_button.setObjectName("saveButton")
+        self.save_button.setIcon(line_icon("download"))
         right.addWidget(self.save_button)
         self.export_label = _label(name="exportStatus")
         self.export_label.hide()
@@ -259,9 +283,16 @@ class GenerationPanel(QWidget):
         splitter.addWidget(result_card)
         splitter.setStretchFactor(0, 4)
         splitter.setStretchFactor(1, 5)
-        splitter.setSizes([390, 510])
-        outer.addWidget(_label("Processed locally. Saving a PNG stores its encoded content. "
-                               "Check links before opening them.", name="privacyNote"))
+        splitter.setSizes([432, 488])
+        self.setTabOrder(self.clear_button, self.input_rules_button)
+        self.setTabOrder(self.input_rules_button, self.save_button)
+        guide = QFrame()
+        guide.setObjectName("inputGuide")
+        note = QHBoxLayout(guide)
+        note.setContentsMargins(0, 0, 0, 0)
+        note.addWidget(_label("Processed locally. Only Generate submits your text. Saved PNGs contain the encoded content. "
+                              "Check links before opening them.", name="privacyNote"))
+        outer.addWidget(guide)
 
         self.mask_combo.currentIndexChanged.connect(self._input_changed)
         self.mode_combo.currentIndexChanged.connect(self._mode_changed)
@@ -389,7 +420,7 @@ class GenerationPanel(QWidget):
                              "Click Generate to update it.", "Not updated", "warning")
             else:
                 self.state = GenerationState.EDITING if text else GenerationState.EMPTY
-                self._status("Click Generate to submit this text." if text else "Enter text to get started.",
+                self._status("Click Generate to submit this text." if text else "Enter your content, then click Generate.",
                              "Editing" if text else "Ready")
         self._update_controls()
 
@@ -412,7 +443,7 @@ class GenerationPanel(QWidget):
                          "Image unavailable", "error")
         else:
             self.state = GenerationState.SUCCESS
-            self._status("QR generated from the submitted text. Ready to save.", "Generated", "success")
+            self._status("Your QR code is ready to save.", "Generated", "success")
 
     def _show_details(self):
         self.details_label.show()

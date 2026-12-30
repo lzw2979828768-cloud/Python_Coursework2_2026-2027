@@ -2,24 +2,21 @@
 
 # E01 integration/help updates: December 2026.
 
-from pathlib import Path
-
-from PyQt5.QtCore import QEvent, QRect, QSize, Qt
-from PyQt5.QtGui import QKeySequence, QPixmap
-from PyQt5.QtWidgets import QFrame, QHBoxLayout, QLabel, QMainWindow, QScrollArea, QShortcut, QVBoxLayout, QWidget
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QKeySequence
+from PyQt5.QtWidgets import QFrame, QHBoxLayout, QMainWindow, QScrollArea, QShortcut, QVBoxLayout, QWidget
 
 from .generation_panel import GenerationPanel
 from .mask_analysis_panel import MaskAnalysisPanel
 from .steps_panel import StepsPanel
 from .appearance_panel import AppearancePanel
 from .information import InformationPanel
-from .navigation import Sidebar
+from .navigation import PageSwitcher, Sidebar
 from .icons import line_icon
 from .motion import AnimatedTabs
 from .read_panel import ReadPanel
 from .stats_panel import StatsPanel
 from .theme import application_stylesheet
-from .watermark import GroupWatermark, HeaderPattern
 
 class MainWindow(QMainWindow):
     def __init__(self, service=None, usage_log=None, *, show_step_guide=False, show_appearance=False):
@@ -49,48 +46,13 @@ class MainWindow(QMainWindow):
         pages.append(("Information", "info", "navInformation"))
         shell = QWidget()
         shell.setObjectName("appShell")
-        # PCL-inspired shell; pages continue to own their behavior.
-        shell_layout = QVBoxLayout(shell)
-        shell_layout.setContentsMargins(0, 0, 0, 0)
-        shell_layout.setSpacing(0)
-        header = QFrame()
-        header.setObjectName("appHeader")
-        header_layout = QHBoxLayout(header)
-        header.setFixedHeight(54)
-        header_layout.setContentsMargins(22, 4, 18, 4)
-        header_layout.setSpacing(10)
-        mark = QLabel()
-        mark.setPixmap(line_icon("brand").pixmap(28, 28))
-        header_layout.addWidget(mark)
-        title = QLabel("QR Generator")
-        title.setObjectName("appTitle")
-        header_layout.addWidget(title)
-        header_layout.addStretch()
-        self.header_logos = []
-        resources = Path(__file__).resolve().parents[1] / "resources"
-        for name, size in (("logo_nuist.png", 36), ("logo_reading_transparent.png", 39)):
-            icon = QLabel()
-            icon.setObjectName("headerLogo")
-            icon.setAlignment(Qt.AlignCenter)
-            icon.setFixedSize(44, 44)
-            pixmap = QPixmap(str(resources / name))
-            if not pixmap.isNull():
-                crest = pixmap.scaled(QSize(size, size) * 2, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-                crest.setDevicePixelRatio(2)
-                icon.setPixmap(crest)
-            header_layout.addWidget(icon)
-            self.header_logos.append(icon)
-        shell_layout.addWidget(header)
-        self.header_pattern = HeaderPattern(header)
-        self.header_pattern.setObjectName("headerPattern")
-        self.header_pattern.lower()
-        header.installEventFilter(self)
-        layout = QHBoxLayout()
+        layout = QHBoxLayout(shell)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        shell_layout.addLayout(layout, stretch=1)
+        self.setWindowIcon(line_icon("qr"))
         self.sidebar = Sidebar(pages=pages)
         layout.addWidget(self.sidebar)
+        self.header_logos = self.sidebar.logos
         self.workspace = QFrame()
         self.workspace.setObjectName("workspaceSurface")
         content = QVBoxLayout(self.workspace)
@@ -166,12 +128,16 @@ class MainWindow(QMainWindow):
         self._information_shortcut = QShortcut(QKeySequence(Qt.Key_F1), self)
         self._information_shortcut.activated.connect(self.show_information)
         self.setCentralWidget(shell)
-        self.watermark = GroupWatermark(self.sidebar)
-        self.watermark.setObjectName("groupWatermark")
-        self.sidebar.installEventFilter(self)
-        self.watermark.lower()
-        self._sync_header_pattern()
-        self._update_header_note()
+        self.generation_panel.text_input.setFocus(Qt.OtherFocusReason)
+        self.switcher = PageSwitcher(self.sidebar.pages, self)
+        self.switcher.page_requested.connect(self.tabs.setCurrentIndex)
+        self.sidebar.switch_button.clicked.connect(self._open_switcher)
+        self._switch_shortcut = QShortcut(QKeySequence("Ctrl+K"), self)
+        self._switch_shortcut.activated.connect(self._open_switcher)
+
+    def _open_switcher(self):
+        self.tabs.cancel_transition()
+        self.switcher.show_for(self.tabs.currentIndex())
 
     def _refresh_analysis(self):
         panel = self.generation_panel
@@ -195,38 +161,6 @@ class MainWindow(QMainWindow):
             # Qt may focus the page's last control and scroll it into view.
             self.stats_scroll.verticalScrollBar().setValue(0)
 
-    def _update_header_note(self):
-        wide = self.width() >= 620
-        for badge in self.header_logos:
-            badge.setVisible(wide)
-
-    def _sync_watermark(self):
-        if hasattr(self, "watermark") and hasattr(self, "sidebar"):
-            height = GroupWatermark.GRADIENT_HEIGHT
-            self.watermark.setGeometry(
-                QRect(0, self.sidebar.height() - height, self.sidebar.width(), height))
-            self.watermark.setVisible(not self.sidebar.footnote.isHidden())
-            self.watermark.lower()
-
-    def _sync_header_pattern(self):
-        if hasattr(self, "header_pattern") and self.header_pattern.parent() is not None:
-            self.header_pattern.setGeometry(self.header_pattern.parent().rect())
-            self.header_pattern.lower()
-
-    def eventFilter(self, obj, event):
-        if obj is self.sidebar and event.type() in (QEvent.Resize, QEvent.LayoutRequest):
-            self._sync_watermark()
-        if obj is self.header_pattern.parent() and event.type() in (QEvent.Resize, QEvent.LayoutRequest):
-            self._sync_header_pattern()
-        return super().eventFilter(obj, event)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if hasattr(self, "sidebar"):
-            self._update_header_note()
-        self._sync_watermark()
-        self._sync_header_pattern()
-
     def show_information(self):
         self.tabs.setCurrentWidget(self.information_panel)
         self.information_panel.browser.setFocus(Qt.TabFocusReason)
@@ -247,6 +181,7 @@ class MainWindow(QMainWindow):
             self.information_panel._jump_to_section(index)
 
     def closeEvent(self, event):
+        self.switcher.reject()
         self.tabs.cancel_transition()
         self.generation_panel.dispose()
         if self.step_panel is not None:

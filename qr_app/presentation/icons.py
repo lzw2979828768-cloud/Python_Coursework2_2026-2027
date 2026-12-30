@@ -7,12 +7,13 @@ from .theme import TOKENS
 
 
 class _LineIcon(QIconEngine):
-    def __init__(self, name):
+    def __init__(self, name, on_rail=False):
         super().__init__()
         self.name = name
+        self.on_rail = on_rail
 
     def clone(self):
-        return _LineIcon(self.name)
+        return _LineIcon(self.name, self.on_rail)
 
     def pixmap(self, size, mode, state):
         result = QPixmap(size)
@@ -26,7 +27,9 @@ class _LineIcon(QIconEngine):
 
     def paint(self, painter, rect, mode, state):
         ink = TOKENS["action"] if state == QIcon.On else TOKENS["secondary"]
-        if self.name == "brand":
+        if self.on_rail:
+            ink = TOKENS["surface"] if state == QIcon.On else TOKENS["rail_text"]
+        if self.name in ("brand", "upload"):
             ink = TOKENS["surface"]
         if mode == QIcon.Disabled:
             ink = TOKENS["disabled"]
@@ -46,6 +49,26 @@ class _LineIcon(QIconEngine):
             painter.drawLine(21, 15, 21, 21)
             painter.drawLine(15, 18, 15, 21)
             painter.drawLine(15, 21, 18, 21)
+        elif self.name == "search":
+            painter.drawEllipse(QRectF(3, 3, 13, 13))
+            painter.drawLine(15, 15, 21, 21)
+        elif self.name in ("download", "upload"):
+            painter.drawLine(4, 16, 4, 20)
+            painter.drawLine(4, 20, 20, 20)
+            painter.drawLine(20, 16, 20, 20)
+            painter.drawLine(12, 3, 12, 15)
+            tip, base = (3, 8) if self.name == "upload" else (15, 10)
+            painter.drawLine(7, base, 12, tip)
+            painter.drawLine(17, base, 12, tip)
+        elif self.name == "tune":
+            for x, y in ((8, 7), (16, 17)):
+                painter.drawLine(3, y, x - 3, y)
+                painter.drawLine(x + 3, y, 21, y)
+                painter.drawEllipse(QRectF(x - 3, y - 3, 6, 6))
+        elif self.name == "text":
+            painter.drawLine(4, 5, 20, 5)
+            painter.drawLine(4, 11, 20, 11)
+            painter.drawLine(4, 17, 13, 17)
         elif self.name == "contrast":
             circle = QRectF(3, 3, 18, 18)
             painter.drawEllipse(circle)
@@ -123,5 +146,5 @@ class _LineIcon(QIconEngine):
         painter.restore()
 
 
-def line_icon(name):
-    return QIcon(_LineIcon(name))
+def line_icon(name, *, on_rail=False):
+    return QIcon(_LineIcon(name, on_rail))

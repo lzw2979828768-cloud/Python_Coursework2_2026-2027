@@ -15,6 +15,8 @@ from ..extensions.step_explainer import build_step_views, last_matrix_at, render
 from .png_dialog import save_png_dialog
 from .renderer import draw_matrix, render_qr
 from .theme import TOKENS
+from .controls import section_heading
+from .icons import line_icon
 
 _STAGE_COLORS = (
     TOKENS["subtle"], TOKENS["selection"], TOKENS["mint"], TOKENS["peach"], TOKENS["subtle"],
@@ -53,7 +55,7 @@ class StepsPanel(QWidget):
         # Zhang Yuehan (2026-12-26): keep the original two-column layout in
         # every state, with compact top-aligned step content and no corner badge.
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(24, 16, 24, 16)
+        outer.setContentsMargins(24, 24, 24, 24)
         outer.setSpacing(10)
         outer.addWidget(_label("Step Guide", "pageTitle"))
         outer.addWidget(_label("Inspect the real steps recorded while generating the latest QR code.", "subtitle"))
@@ -75,7 +77,7 @@ class StepsPanel(QWidget):
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(16, 16, 16, 16)
         left_layout.setSpacing(10)
-        left_layout.addWidget(_label("Captured steps", "sectionTitle"))
+        left_layout.addLayout(section_heading("Captured steps", "steps"))
         self.step_list = QListWidget()
         self.step_list.setObjectName("stepList")
         self.step_list.setAccessibleName("Captured QR generation steps")
@@ -182,6 +184,7 @@ class StepsPanel(QWidget):
         self.save_button = QPushButton("Save step PNG")
         self.save_button.setObjectName("stepSaveButton")
         self.save_button.setEnabled(False)
+        self.save_button.setIcon(line_icon("download"))
         right_layout.addWidget(self.save_button, alignment=Qt.AlignLeft)
         right.setMinimumWidth(300)
         splitter.addWidget(right)
@@ -198,7 +201,7 @@ class StepsPanel(QWidget):
                                   "Reports contain the original input and reversible encoding data.",
                                   name="fieldHint"))
         guidance.addWidget(_label("Use the Left and Right arrow keys, or Home and End, to move "
-                                  "between steps. Click the blue progress bar or the phase banner "
+                                  "between steps. Click the progress bar or the phase banner "
                                   "to jump to a step.",
                                   name="fieldHint"))
         self.rules_button = QPushButton("Step guide rules  →")

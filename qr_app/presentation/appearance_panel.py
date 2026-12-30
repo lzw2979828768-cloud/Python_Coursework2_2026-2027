@@ -21,7 +21,7 @@ from ..extensions.appearance import (
 )
 from ..extensions.filtering import FILTER_NAMES, FILTER_TITLES, render_filtered_figure, render_filtered_image
 from ..extensions.validation import validate_styled_png
-from .controls import RoundedComboBox
+from .controls import PreviewLabel, RoundedComboBox, section_heading
 from .icons import line_icon
 from .png_dialog import save_png_dialog
 from .theme import TOKENS, tone_stylesheet
@@ -129,10 +129,21 @@ class AppearancePanel(QWidget):
         self.columns.setSpacing(16)
         self.controls_widget = QFrame()
         self.controls_widget.setObjectName("inputCard")
-        controls = QVBoxLayout(self.controls_widget)
-        controls.setContentsMargins(16, 16, 16, 16)
-        controls.setSpacing(10)
-        controls.addWidget(_label("Presets", "sectionTitle"))
+        editor = QVBoxLayout(self.controls_widget)
+        editor.setContentsMargins(16, 16, 16, 16)
+        editor.setSpacing(16)
+        modes = QBoxLayout(QBoxLayout.LeftToRight)
+        modes.setSpacing(6)
+        self.preset_view = QPushButton("Presets")
+        self.custom_view = QPushButton("Custom options")
+        self.editor_group = QButtonGroup(self)
+        for button in (self.preset_view, self.custom_view):
+            button.setObjectName("editorMode")
+            button.setCheckable(True)
+            self.editor_group.addButton(button)
+            modes.addWidget(button, stretch=1)
+        self.preset_view.setChecked(True)
+        editor.addLayout(modes)
 
         self.preset_combo = RoundedComboBox()
         self.preset_combo.setObjectName("appearancePreset")
@@ -157,10 +168,14 @@ class AppearancePanel(QWidget):
             card.clicked.connect(lambda checked=False, name=key: self._choose_preset(name))
             self.preset_cards[key] = card
             preset_grid.addWidget(card, index // 2, index % 2)
-        controls.addLayout(preset_grid)
-        controls.addWidget(_label("Custom options", "sectionTitle"))
-        # Zhang Yuehan (2026-12-26): colours come first, matching the order in
-        # the coursework brief ("colours, module shapes, frames, sizes, ...").
+        editor.addLayout(preset_grid)
+        self.option_fields = QWidget()
+        controls = QVBoxLayout(self.option_fields)
+        controls.setContentsMargins(0, 0, 0, 0)
+        controls.setSpacing(8)
+        editor.addWidget(self.option_fields)
+        self.option_fields.hide()
+        self.custom_view.toggled.connect(self._show_options)
         self.colors = colors = QBoxLayout(QBoxLayout.LeftToRight)
         self.dark_button = QPushButton("Module colour")
         self.light_button = QPushButton("Background colour")
@@ -259,11 +274,7 @@ class AppearancePanel(QWidget):
         preview = QVBoxLayout(self.preview_card)
         preview.setContentsMargins(16, 16, 16, 16)
         preview.setSpacing(10)
-        # Zhang Yuehan (2026-12-26): keep the section title at its natural
-        # height so extra column space cannot push the QR preview downward.
-        preview_title = _label("Styled preview", "sectionTitle")
-        preview_title.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
-        preview.addWidget(preview_title)
+        preview.addLayout(section_heading("Styled preview", "qr"))
         # Zhang Yuehan (2026-12-26): a fixed-height scrollable risk notice
         # above the QR keeps the layout stable and prevents long warning and
         # fix lists from overlapping the preview.
@@ -292,11 +303,11 @@ class AppearancePanel(QWidget):
         self.axes = self.figure.add_axes((0, 0, 1, 1))
         self.axes.set_axis_off()
         self.canvas = FigureCanvasQTAgg(self.figure)
-        self.canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.canvas.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.canvas.setAccessibleName("Styled QR preview")
-        self.canvas.setFixedHeight(240)
-        preview.addWidget(self.canvas)
-        self.placeholder = _label("Your styled QR will appear here after you generate one.", name="placeholder")
+        self.canvas.setMinimumHeight(220)
+        preview.addWidget(self.canvas, stretch=1)
+        self.placeholder = PreviewLabel("Generate a QR code to preview your style.", "palette", "emptyPreview")
         self.placeholder.setAlignment(Qt.AlignCenter)
         self.placeholder.setMinimumHeight(240)
         self.placeholder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -318,30 +329,27 @@ class AppearancePanel(QWidget):
         self.save_button = QPushButton("Save styled PNG")
         self.save_button.setObjectName("appearanceSave")
         self.save_button.setEnabled(False)
-        preview.addWidget(self.save_button, alignment=Qt.AlignLeft)
+        self.save_button.setIcon(line_icon("download"))
+        preview.addWidget(self.save_button)
         self.validation_label = _label(name="validationResult")
         self.validation_label.setStyleSheet(tone_stylesheet("success"))
         preview.addWidget(self.validation_label)
-        self.preview_spacer = QWidget()
-        self.preview_spacer.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
-        preview.addWidget(self.preview_spacer)
         self.columns.addWidget(self.preview_card, 5)
         outer.addLayout(self.columns, stretch=1)
         guide = QFrame()
         guide.setObjectName("inputGuide")
         guidance = QVBoxLayout(guide)
-        guidance.setContentsMargins(16, 14, 16, 14)
-        guidance.setSpacing(8)
-        guidance.addWidget(_label("Good to know", name="guideTitle"))
-        guidance.addWidget(_label("Module size sets the saved PNG resolution. "
-                                  "Risk levels are heuristic checks.",
+        guidance.setContentsMargins(10, 8, 10, 4)
+        guidance.setSpacing(2)
+        guidance.addWidget(_label("Module size sets PNG resolution. Risk levels are estimates.",
                                   name="fieldHint"))
         self.rules_button = QPushButton("Appearance rules  →")
         self.rules_button.setObjectName("appearanceRulesButton")
         self.rules_button.setAccessibleName("Read appearance rules")
         self.rules_button.clicked.connect(lambda: self.information_requested.emit("appearance"))
         guidance.addWidget(self.rules_button, alignment=Qt.AlignLeft)
-        outer.addWidget(guide)
+        editor.addStretch(1)
+        editor.addWidget(guide)
 
         self.preset_combo.currentIndexChanged.connect(self._preset_changed)
         self.shape_combo.currentIndexChanged.connect(self._shape_changed)
@@ -372,8 +380,6 @@ class AppearancePanel(QWidget):
             status += "\nInput changed, not regenerated. This preview uses the previous submission."
         if self.result is None:
             status += "\nNo successful QR result is available yet."
-        else:
-            status += "\nPreviewing the actual matrix from the latest successful generation."
         self.status.setText(status)
         self._redraw()
 
@@ -382,10 +388,18 @@ class AppearancePanel(QWidget):
         self._sync_controls()
         self._redraw()
 
+    def _show_options(self, enabled):
+        # Switching the editor never changes the preset, matrix or export state.
+        for card in self.preset_cards.values():
+            card.setVisible(not enabled)
+        self.option_fields.setVisible(enabled)
+
     def _choose_preset(self, name):
         index = self.preset_combo.findData(name)
         if index >= 0:
             self.preset_combo.setCurrentIndex(index)
+            if name == "custom":
+                self.custom_view.setChecked(True)
 
     def _preset_changed(self):
         if self._syncing:
@@ -538,7 +552,6 @@ class AppearancePanel(QWidget):
     def _redraw(self):
         self._sync_controls()
         ready = self.result is not None and self.result.matrix is not None
-        self.preview_spacer.setVisible(ready)
         self.canvas.setVisible(ready)
         self.placeholder.setVisible(not ready)
         self.info_card.setVisible(ready)

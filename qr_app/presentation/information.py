@@ -11,6 +11,7 @@ from PyQt5.QtWidgets import (
 
 from .theme import TOKENS, information_stylesheet
 from .controls import RoundedComboBox
+from .icons import line_icon
 
 
 SECTIONS = (
@@ -282,10 +283,12 @@ class InformationPanel(QWidget):
         header.addWidget(title, stretch=1)
         self.back_button = QPushButton("Back to Generate")
         self.back_button.setObjectName("backToGenerateButton")
+        self.back_button.setIcon(line_icon("left"))
         self.back_button.clicked.connect(lambda: self.back_to_generate.emit())
         header.addWidget(self.back_button)
         layout.addLayout(header)
         subtitle = QLabel("How this app handles your text, QR data and saved files.")
+        self.subtitle = subtitle
         subtitle.setObjectName("subtitle")
         subtitle.setWordWrap(True)
         layout.addWidget(subtitle)
@@ -328,7 +331,7 @@ class InformationPanel(QWidget):
         for anchor, text in SECTIONS:
             self.section_selector.addItem(text, anchor)
         self.section_selector.hide()
-        body.addWidget(self.section_selector)
+        layout.addWidget(self.section_selector)
         self.browser = _InformationBrowser()
         self.browser.setObjectName("informationContent")
         self.browser.setAccessibleName("Application information")
@@ -356,6 +359,7 @@ class InformationPanel(QWidget):
         if hasattr(self, "_header"):
             self._header.setDirection(QBoxLayout.TopToBottom if compact else QBoxLayout.LeftToRight)
         if hasattr(self, "nav_frame"):
+            self.subtitle.setVisible(not compact or self.height() >= 560)
             self.nav_frame.setVisible(not compact)
             self.section_selector.setVisible(compact)
 

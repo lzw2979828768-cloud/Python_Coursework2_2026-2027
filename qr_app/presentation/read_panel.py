@@ -12,7 +12,8 @@ from PyQt5.QtWidgets import (
 )
 
 from ..reading import ReadResult, ReadStatus, read_qr_image
-from .controls import PreviewLabel
+from .controls import PreviewLabel, section_heading
+from .icons import line_icon
 from .jelly_button import JellyButton
 from .theme import TOKENS, tone_stylesheet
 
@@ -115,7 +116,8 @@ class ReadPanel(QWidget):
         left = QVBoxLayout(image_card)
         left.setContentsMargins(24, 24, 24, 24)
         left.setSpacing(16)
-        left.addWidget(_label("QR image", name="sectionTitle"))
+        image_heading = section_heading("QR image", "read")
+        left.addLayout(image_heading)
         left.addWidget(_label("PNG, JPG or BMP · decoded locally, never uploaded.",
                               name="fieldHint"))
         self.drop_zone = PreviewLabel("Drop a QR image here\nor choose a file.", "read", "dropZone")
@@ -128,6 +130,7 @@ class ReadPanel(QWidget):
         buttons = QHBoxLayout()
         self.choose_button = JellyButton("Choose image…", primary=True)
         self.choose_button.setObjectName("readButton")
+        self.choose_button.setIcon(line_icon("upload"))
         self.choose_button.setAccessibleName("Choose a QR image")
         self.clear_button = JellyButton("Clear")
         self.clear_button.setObjectName("clearReadButton")
@@ -135,20 +138,11 @@ class ReadPanel(QWidget):
         buttons.addWidget(self.choose_button, stretch=1)
         buttons.addWidget(self.clear_button)
         left.addLayout(buttons)
-        guide = QFrame()
-        guide.setObjectName("inputGuide")
-        guidance = QVBoxLayout(guide)
-        guidance.setContentsMargins(16, 14, 16, 14)
-        guidance.setSpacing(8)
-        guidance.addWidget(_label("Good to know", name="guideTitle"))
-        guidance.addWidget(_label("Links are never opened here.\n"
-                                  "Only the chosen image is decoded.", name="fieldHint"))
-        self.rules_button = QPushButton("Reading rules  →")
+        self.rules_button = QPushButton("Rules  →")
         self.rules_button.setObjectName("readRulesButton")
         self.rules_button.setAccessibleName("Read the QR reading rules")
         self.rules_button.clicked.connect(lambda: self.information_requested.emit("reading"))
-        guidance.addWidget(self.rules_button, alignment=Qt.AlignLeft)
-        left.addWidget(guide)
+        image_heading.addWidget(self.rules_button)
         splitter.addWidget(image_card)
 
         content_card = QFrame()
@@ -158,8 +152,7 @@ class ReadPanel(QWidget):
         right = QVBoxLayout(content_card)
         right.setContentsMargins(24, 24, 24, 24)
         right.setSpacing(12)
-        top = QHBoxLayout()
-        top.addWidget(_label("Content", name="sectionTitle"), stretch=1)
+        top = section_heading("Content", "text")
         self.state_label = _label("Ready", name="stateLabel")
         self.state_label.setAlignment(Qt.AlignCenter)
         self.state_label.setWordWrap(False)
@@ -178,6 +171,7 @@ class ReadPanel(QWidget):
         right.addWidget(self.text_output, stretch=1)
         self.meta_label = _label(name="resultDetails")
         self.meta_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.meta_label.hide()
         right.addWidget(self.meta_label)
         self.warning_label = _label(name="resultWarnings")
         _tone(self.warning_label, "warning")
@@ -282,6 +276,7 @@ class ReadPanel(QWidget):
             ReadStatus.INVALID_IMAGE: ReadState.INVALID,
             ReadStatus.DECODER_MISSING: ReadState.MISSING,
         }[result.status])
+        self.meta_label.show()
         self.meta_label.setText("\n".join(self._details(result, path)))
         warning = ""
         if result.status is ReadStatus.READ:
@@ -348,6 +343,7 @@ class ReadPanel(QWidget):
         self._preview = None
         self._corners = ()
         self.text_output.clear()
+        self.meta_label.hide()
         self.meta_label.clear()
         self.warning_label.clear()
         self.warning_label.hide()

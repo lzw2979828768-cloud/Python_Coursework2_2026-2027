@@ -12,6 +12,7 @@ from matplotlib.figure import Figure
 from ..errors import UsageReadError
 from ..usage_stats import DEFAULT_DAYS, UsageSummary, summarize
 from .theme import TOKENS, tone_stylesheet
+from .controls import section_heading, PreviewLabel
 
 _BARS = TOKENS["mint_ink"]
 _MASKS = TOKENS["action"]
@@ -79,7 +80,7 @@ class StatsPanel(QWidget):
         charts_layout = QVBoxLayout(charts_card)
         charts_layout.setContentsMargins(24, 22, 24, 20)
         charts_layout.setSpacing(14)
-        charts_layout.addWidget(_label("Activity", name="sectionTitle"))
+        charts_layout.addLayout(section_heading("Activity", "stats"))
         self.charts_row = QBoxLayout(QBoxLayout.LeftToRight)
         self.daily_box, self._daily_layout = self._chart_box(
             f"Submissions per day (last {self.DAYS} days)")
@@ -87,9 +88,9 @@ class StatsPanel(QWidget):
         self.charts_row.addWidget(self.daily_box, stretch=1)
         self.charts_row.addWidget(self.mask_box, stretch=1)
         charts_layout.addLayout(self.charts_row)
-        self.empty_label = _label(
+        self.empty_label = PreviewLabel(
             "No generations recorded yet.\nGenerate a QR code and this page will fill in.",
-            name="placeholder")
+            "stats", "emptyPreview")
         self.empty_label.setAlignment(Qt.AlignCenter)
         self.empty_label.setMinimumHeight(190)
         charts_layout.addWidget(self.empty_label)
@@ -100,7 +101,7 @@ class StatsPanel(QWidget):
         recent_layout = QVBoxLayout(self.recent_card)
         recent_layout.setContentsMargins(24, 22, 24, 20)
         recent_layout.setSpacing(12)
-        recent_layout.addWidget(_label("Recent generations", name="sectionTitle"))
+        recent_layout.addLayout(section_heading("Recent generations", "steps"))
         self.table = QTableWidget(0, 5)
         self.table.setObjectName("recentGenerations")
         self.table.setAccessibleName("Recent generation attempts")
@@ -110,7 +111,10 @@ class StatsPanel(QWidget):
         self.table.setSelectionMode(QAbstractItemView.NoSelection)
         self.table.setFocusPolicy(Qt.NoFocus)
         header = self.table.horizontalHeader()
-        header.setMinimumSectionSize(40)
+        header.setMinimumSectionSize(60)
+        header.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        for column in (0, 2, 3, 4):
+            self.table.horizontalHeaderItem(column).setTextAlignment(Qt.AlignCenter)
         header.setSectionResizeMode(0, QHeaderView.Interactive)
         header.setSectionResizeMode(1, QHeaderView.Stretch)
         header.setSectionResizeMode(2, QHeaderView.Interactive)
@@ -121,7 +125,9 @@ class StatsPanel(QWidget):
         header.resizeSection(3, 56)
         header.resizeSection(4, 70)
         self.table.setSizeAdjustPolicy(QAbstractScrollArea.AdjustIgnored)
-        self.table.setMinimumWidth(320)
+        self.table.setMinimumWidth(0)
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
         self.table.setMinimumHeight(190)
         self.table.setMaximumHeight(250)
         recent_layout.addWidget(self.table)
@@ -270,7 +276,7 @@ class StatsPanel(QWidget):
         labels = [day[5:] for day, _ in summary.daily]
         counts = [count for _, count in summary.daily]
         positions = list(range(len(counts)))
-        axes.bar(positions, counts, color=_BARS, width=0.62)
+        axes.bar(positions, counts, color=_BARS, width=0.52)
         # Keep roughly one date label per 34 px so narrow charts stay readable.
         available = max(120, self.daily_canvas.width() - 36)
         step = max(1, -(-len(labels) * 34 // available))
@@ -292,10 +298,11 @@ class StatsPanel(QWidget):
         labels = [str(mask) for mask, _ in summary.mask_counts]
         counts = [count for _, count in summary.mask_counts]
         positions = list(range(len(counts)))
-        axes.barh(positions, counts, color=_MASKS, height=0.6)
+        axes.barh(positions, counts, color=_MASKS, height=0.48)
         axes.set_yticks(positions)
         axes.set_yticklabels(labels)
         axes.set_xlim(0, max(counts + [1]) * 1.24)
+        axes.set_xticks(_ticks(max(counts + [1])))
         axes.invert_yaxis()
         for position, count in zip(positions, counts):
             if count:
@@ -311,8 +318,8 @@ class StatsPanel(QWidget):
             axes.spines[side].set_visible(False)
         for side in ("left", "bottom"):
             axes.spines[side].set_color(TOKENS["border"])
-        axes.grid(axis="x", color="#EEF0F3", linewidth=0.8)
-        axes.grid(axis="y", color="#EEF0F3", linewidth=0.8)
+        axes.grid(axis="x", color=TOKENS["subtle"], linewidth=0.8)
+        axes.grid(axis="y", color=TOKENS["subtle"], linewidth=0.8)
         axes.set_axisbelow(True)
 
     def _fill_table(self, summary):
@@ -331,9 +338,9 @@ class StatsPanel(QWidget):
                 if column == 1:
                     item.setToolTip(str(value))
                 self.table.setItem(index, column, item)
-            self.table.setRowHeight(index, 26)
+            self.table.setRowHeight(index, 32)
         # Grow to the rows actually shown, capped so the page stays compact.
-        self.table.setFixedHeight(min(36 + 26 * len(rows), 250))
+        self.table.setFixedHeight(min(54 + 32 * len(rows), 250))
 
     def dispose(self):
         if not self._disposed:

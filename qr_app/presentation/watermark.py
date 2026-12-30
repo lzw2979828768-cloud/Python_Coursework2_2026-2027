@@ -1,48 +1,34 @@
-"""Non-interactive identity details outside the QR preview and export path."""
+"""Decorative sidebar artwork, isolated from QR rendering and exports."""
 
-from PyQt5.QtCore import QRectF, Qt
-from PyQt5.QtGui import QColor, QPainter, QPainterPath
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
 from PyQt5.QtWidgets import QWidget
 
 from .theme import TOKENS
 
 
-class _Decoration(QWidget):
+class GroupWatermark(QWidget):
+    """A fine ribbon behind the group attribution in the sidebar footer."""
+
+    TEXT = "Group 01"
+    GRADIENT_HEIGHT = 205
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setAttribute(Qt.WA_NoSystemBackground)
         self.setFocusPolicy(Qt.NoFocus)
 
-
-class GroupWatermark(_Decoration):
-    """Quiet attribution above the sidebar's local processing note."""
-
-    TEXT = "Group 01"
-    GRADIENT_HEIGHT = 106
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setPen(QColor(TOKENS["border"]))
-        painter.drawLine(24, 1, self.width() - 24, 1)
-        font = self.font()
-        font.setBold(True)
-        painter.setFont(font)
-        painter.setPen(QColor(TOKENS["action"]))
-        painter.drawText(QRectF(28, 13, self.width() - 40, 26), Qt.AlignVCenter, self.TEXT)
-
-
-class HeaderPattern(_Decoration):
-    """Two translucent arcs keep the title and university crests readable."""
-
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.scale(self.width(), self.height())
-        for start, end in ((.27, .68), (.52, .88)):
-            path = QPainterPath()
-            path.moveTo(start, 1)
-            path.cubicTo(start + .2, .94, end - .14, .02, end, 0)
-            path.lineTo(1, 0)
-            path.lineTo(1, 1)
-            painter.fillPath(path, QColor(255, 255, 255, 20))
+        gradient = QLinearGradient(0, 0, self.width(), 0)
+        gradient.setColorAt(0, QColor(TOKENS["rail_marker"]))
+        gradient.setColorAt(1, QColor(TOKENS["action_soft"]))
+        painter.setPen(QPen(gradient, .85))
+        for i in range(23):
+            painter.setOpacity(.17 + i * .012)
+            wave = QPainterPath()
+            wave.moveTo(-10, 76 + i * 1.5)
+            wave.cubicTo(65, 98 - i * 3.5, 147, 7 + i * 5, 224, 36 + i * 2)
+            painter.drawPath(wave)
