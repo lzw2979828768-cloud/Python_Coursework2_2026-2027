@@ -54,7 +54,7 @@ class NavigationButton(QToolButton):
         background = ("rail_selected" if selected else "rail_hover" if self._hovered else "rail")
         if self.isDown() and self.isEnabled():
             background = "rail_pressed"
-        ink = "surface" if selected else "rail_text"
+        ink = "rail_active" if selected else "rail_text"
         if not self.isEnabled():
             background, ink = "rail", "rail_muted"
         self._start = (self._background, self._ink, self._selection)

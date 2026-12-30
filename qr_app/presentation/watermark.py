@@ -27,7 +27,7 @@ class GroupWatermark(QWidget):
         gradient.setColorAt(1, QColor(TOKENS["action_soft"]))
         painter.setPen(QPen(gradient, .85))
         for i in range(23):
-            painter.setOpacity(.17 + i * .012)
+            painter.setOpacity(.10 + i * .008)
             wave = QPainterPath()
             wave.moveTo(-10, 76 + i * 1.5)
             wave.cubicTo(65, 98 - i * 3.5, 147, 7 + i * 5, 224, 36 + i * 2)

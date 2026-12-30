@@ -5,17 +5,20 @@ from types import MappingProxyType
 from pathlib import Path
 
 TOKENS = MappingProxyType({
-    "page": "#F5F6FB", "surface": "#FFFFFF", "surface_soft": "#F5F6FB",
-    "subtle": "#EEF0F8", "hover": "#F6F7FF", "border": "#DEE2EF",
-    "input_border": "#818BA4", "selection": "#EBEDFF", "pressed": "#DDE1FF",
-    "text": "#18213A", "secondary": "#56617B", "disabled": "#5D6681",
-    "focus": "#5049D6", "action": "#514CDB", "action_hover": "#413CC1",
-    "action_pressed": "#302C98", "action_soft": "#9591FF",
-    "rail": "#161D35", "rail_text": "#D5D9F0", "rail_muted": "#A2ADCF",
-    "rail_hover": "#222D4A", "rail_selected": "#343966", "rail_pressed": "#414880",
-    "rail_marker": "#A7B5FF",
+    "page": "#F2F7FC", "surface": "#FFFFFF", "surface_soft": "#F2F7FC",
+    "subtle": "#EAF2F9", "hover": "#F3F9FF", "border": "#D7E5F2",
+    "input_border": "#7991A9", "selection": "#E3F1FF", "pressed": "#D3E9FF",
+    "text": "#172F49", "secondary": "#506781", "disabled": "#576D82",
+    "focus": "#1370CA", "action": "#1065BD", "action_hover": "#0956A6",
+    "action_pressed": "#084788", "action_soft": "#82BEF3",
+    "rail": "#FFFFFF", "rail_text": "#314B67", "rail_muted": "#58728B",
+    "rail_hover": "#F0F7FF", "rail_selected": "#DFEFFF", "rail_pressed": "#CCE6FF",
+    "rail_marker": "#1671CF", "rail_active": "#095BAE",
+    "preview_back": "#B9DCFF", "preview_front": "#CEEFFF",
     "primary_fill": "qlineargradient(x1:0, y1:0, x2:1, y2:0, "
-                    "stop:0 #465BE0, stop:1 #6546DC)",
+                    "stop:0 #1763D3, stop:1 #0079B6)",
+    "brand_fill": "qlineargradient(x1:0, y1:0, x2:1, y2:1, "
+                  "stop:0 #41B8F7, stop:1 #1261D6)",
     "mint": "#E5F4EB", "mint_ink": "#237A49", "peach": "#FFF3D9",
     "peach_ink": "#875B0A", "error": "#B83737", "error_soft": "#FCEBEC",
     "radius_control": 8, "radius_card": 14, "radius_panel": 14,
@@ -29,12 +32,12 @@ QMainWindow, QWidget#appShell { background: $page; }
 QWidget { color: $text; font-family: "Segoe UI", "Microsoft YaHei UI"; font-size: 14px; }
 QLabel { background: transparent; border: none; }
 QFrame#appHeader { border: none; padding-bottom: 10px; }
-QLabel#brandMark { background: $primary_fill; border-radius: 11px; }
-QLabel#appTitle { color: white; font-size: 18px; font-weight: 600; }
-QFrame#appSidebar { background: $rail; border: none; }
+QLabel#brandMark { background: $brand_fill; border-radius: 11px; }
+QLabel#appTitle { color: $text; font-size: 18px; font-weight: 600; }
+QFrame#appSidebar { background: $rail; border: none; border-right: 1px solid $border; }
 QFrame#credits QLabel { color: $rail_text; font-weight: 600; }
-QPushButton#quickSwitch { background: $rail_hover; color: $rail_text; border: 1px solid #455171; padding: 4px 8px; margin: 0 4px; text-align: left; font-size: 13px; }
-QLabel#shortcut { color: $rail_text; background: $rail_selected; padding: 2px 5px; border-radius: 5px; font-size: 12px; }
+QPushButton#quickSwitch { background: $rail_hover; color: $rail_text; border: 1px solid $border; padding: 4px 8px; margin: 0 4px; text-align: left; font-size: 13px; }
+QLabel#shortcut { color: $rail_active; background: $surface; border: 1px solid $border; padding: 2px 5px; border-radius: 5px; font-size: 12px; }
 QPushButton#dismissSwitch { font-size: 22px; color: $secondary; padding: 6px 11px; border-color: transparent; }
 QPushButton#dismissSwitch:focus { border-color: $focus; }
 QPushButton#quickSwitch:hover, QPushButton#quickSwitch:focus { border-color: $rail_marker; background: $rail_selected; }
@@ -80,7 +83,7 @@ QFrame#inputCard, QFrame#resultCard { background: $surface; border: 1px solid $b
 QWidget#readPanel { background: $surface_soft; }
 QLabel#dropZone { color: $secondary; background: $hover; border: 1px dashed $input_border; border-radius: 10px; padding: 12px; }
 QLabel#dropZone[hasImage="false"], QLabel#emptyPreview { padding: 112px 12px 12px; }
-QLabel#emptyPreview { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #F0F3FF,stop:0.55 #F8F9FF,stop:1 #F2EFFE); border: none; border-radius: 12px; }
+QLabel#emptyPreview { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #E5F3FF,stop:0.55 #F7FCFF,stop:1 #E5F8FB); border: none; border-radius: 12px; }
 QLabel#dropZone[hasImage="true"] { background: $surface; border-style: solid; border-color: $border; padding: 6px; }
 QLabel#dropZone[dragActive="true"] { border-color: $focus; background: $selection; }
 QPlainTextEdit#decodedText { font-family: "Consolas"; }

@@ -28,7 +28,7 @@ class _LineIcon(QIconEngine):
     def paint(self, painter, rect, mode, state):
         ink = TOKENS["action"] if state == QIcon.On else TOKENS["secondary"]
         if self.on_rail:
-            ink = TOKENS["surface"] if state == QIcon.On else TOKENS["rail_text"]
+            ink = TOKENS["rail_active"] if state == QIcon.On else TOKENS["rail_text"]
         if self.name in ("brand", "upload"):
             ink = TOKENS["surface"]
         if mode == QIcon.Disabled:

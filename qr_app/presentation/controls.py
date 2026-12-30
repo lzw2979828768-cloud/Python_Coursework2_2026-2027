@@ -50,12 +50,14 @@ class PreviewLabel(QLabel):
         # A sparse module grid fades into the centre, clear of the caption.
         painter.setPen(Qt.NoPen)
         cx, cy = self.width() // 2, self.height() // 2
+        dot = QColor(TOKENS["action"])
         for x in range(16, self.width() - 8, 18):
             for y in range(16, self.height() - 8, 18):
                 alpha = min(42, int(52 * ((x - cx) / cx) ** 2 + 18 * ((y - cy) / cy) ** 2))
                 if abs(x - cx) < 115 and abs(y - cy) < 95:
                     continue
-                painter.setBrush(QColor(88, 95, 193, alpha))
+                dot.setAlpha(alpha)
+                painter.setBrush(dot)
                 painter.drawEllipse(QRectF(x, y, 2, 2))
         painter.translate(cx, cy - 32)
         painter.setBrush(QColor(TOKENS["action_soft"]))
@@ -63,14 +65,14 @@ class PreviewLabel(QLabel):
             painter.drawRoundedRect(QRectF(x, y, size, size), 2, 2)
         painter.save()
         painter.rotate(-13)
-        painter.setBrush(QColor("#CCD5FF"))
+        painter.setBrush(QColor(TOKENS["preview_back"]))
         painter.drawRoundedRect(QRectF(-47, -39, 80, 80), 15, 15)
         painter.restore()
         painter.rotate(8)
-        painter.setBrush(QColor("#DFE2FF"))
+        painter.setBrush(QColor(TOKENS["preview_front"]))
         painter.drawRoundedRect(QRectF(-31, -39, 80, 83), 15, 15)
         painter.setBrush(QColor(TOKENS["surface"]))
-        painter.setPen(QPen(QColor("#D3D7FA"), 1))
+        painter.setPen(QPen(QColor(TOKENS["preview_back"]), 1))
         painter.drawRoundedRect(QRectF(-34, -43, 80, 80), 15, 15)
         self._icon.paint(painter, QRect(-20, -29, 52, 52), Qt.AlignCenter, QIcon.Normal, QIcon.On)
 
